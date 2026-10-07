@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="64" viewBox="0 0 360 64">
+  <!-- One streak of a gust, blowing to the right (the game turns it). -->
+  <path d="M8 44 C90 36 170 30 250 31 C296 32 326 26 338 14 C346 6 338 -2 328 6" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M64 56 C134 51 204 50 286 52" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M120 20 C170 17 210 17 250 19" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+</svg>

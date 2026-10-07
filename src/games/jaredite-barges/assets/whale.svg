@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="180" viewBox="0 0 440 180">
+  <!-- A whale at the surface, seen from above, head to the right. The game
+       darkens it while it swims deep. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b4760"/>
+      <stop offset="0.5" stop-color="#4f7698"/>
+      <stop offset="1" stop-color="#2b4760"/>
+    </linearGradient>
+  </defs>
+  <path d="M84 90 C64 80 46 66 34 44 C26 36 14 34 4 40 C10 60 30 80 64 90 C30 100 10 120 4 140 C14 146 26 144 34 136 C46 114 64 100 84 90 Z" fill="#2f4d68" stroke="#1b2e40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M312 52 C296 34 268 16 232 6 C226 10 228 16 236 22 C258 36 280 50 300 60 Z" fill="#355672" stroke="#1b2e40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M312 128 C296 146 268 164 232 174 C226 170 228 164 236 158 C258 144 280 130 300 120 Z" fill="#355672" stroke="#1b2e40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M76 90 C110 74 170 48 250 42 C330 36 392 46 418 66 C436 80 436 100 418 114 C392 134 330 144 250 138 C170 132 110 106 76 90 Z" fill="url(#body)" stroke="#1b2e40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M130 88 C200 74 290 70 404 82" fill="none" stroke="#7fa2c0" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M352 84 l14 -2 M352 96 l14 2" fill="none" stroke="#14222f" stroke-width="3.5" stroke-linecap="round"/>
+  <g fill="#9fb6c9" opacity="0.7">
+    <circle cx="404" cy="70" r="3"/>
+    <circle cx="414" cy="80" r="2.5"/>
+    <circle cx="400" cy="110" r="3"/>
+    <circle cx="414" cy="102" r="2"/>
+    <circle cx="384" cy="62" r="2.5"/>
+    <circle cx="388" cy="118" r="2"/>
+  </g>
+</svg>

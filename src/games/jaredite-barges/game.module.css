@@ -1,0 +1,137 @@
+/* The same stage as I, Nephi's: the game is as big as the window allows at
+   16:9, below the header and title, even if that's wider than the rest of
+   the page. */
+.stage {
+  --width: min(100vw - 2 * var(--gutter), (100svh - var(--above)) * 16 / 9);
+  /* The header, title and gaps above the game, and a little room below. */
+  --above: 148px;
+  position: relative;
+  width: var(--width);
+  /* Only 12px of the page's 48px bottom padding stays below the game. */
+  margin: 8px calc((100% - var(--width)) / 2) -36px;
+}
+
+/* Phaser scales its 1920×1080 canvas to fit this box, with the game at the
+   top of it. */
+.host {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  overflow: hidden;
+  /* A finger anywhere in the box steers the barge (see steering.ts), so
+     touching it mustn't scroll, zoom or select anything. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.host canvas {
+  display: block;
+}
+
+/* The touch joystick: a ring where the finger landed and a knob under the
+   finger (the ring's radius is RADIUS in steering.ts). Both are placed with
+   `translate` from the box's top left corner. */
+.ring,
+.knob {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ring {
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border: 3px solid var(--color-text);
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-retro-box);
+}
+
+.knob {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid var(--color-text);
+  background: var(--color-blue);
+}
+
+/* Full screen: the box fills the screen and the game fits inside it. */
+.full {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: #000;
+}
+
+.full .host {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Where the browser can't go full screen, cover the whole window instead. */
+.faked {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+}
+
+.exit {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.exit:hover {
+  background: var(--color-red);
+  color: var(--color-white);
+}
+
+/* On a phone held upright the game is short, so the box reaches down the
+   screen and the space below the game is room to steer without a thumb
+   covering the sea. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .stage {
+    --width: 100vw;
+  }
+
+  .host {
+    height: calc(100svh - 232px);
+    min-height: 320px;
+    aspect-ratio: auto;
+  }
+
+  .full .host {
+    height: 100%;
+  }
+
+  .host::after {
+    content: 'Slide anywhere to steer';
+    position: absolute;
+    right: 0;
+    bottom: 24px;
+    left: 0;
+    color: var(--color-muted);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    text-align: center;
+    text-shadow: none;
+    pointer-events: none;
+  }
+}

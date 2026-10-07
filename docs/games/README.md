@@ -33,6 +33,14 @@ These weren't rewritten. Each became an ES module that exports `start(container)
 
 All three now run in the React app (see each doc's **Status**).
 
+### New games
+
+Made for the React site, with no legacy version. Their docs describe how they play, the decisions made while building, and a regression checklist.
+
+| Game | Route | Doc |
+|---|---|---|
+| Jaredite Barges | `/games/jaredite-barges` | [jaredite-barges.md](jaredite-barges.md) |
+
 ## Shared across games
 
 - **Page shell:** every legacy game has its own "Back to Games" form button and no favicon. The React layout replaces both, so those details aren't repeated in each doc.

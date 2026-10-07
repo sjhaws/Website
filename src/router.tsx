@@ -45,6 +45,10 @@ export const router = createBrowserRouter([
         path: 'games/i-nephi',
         lazy: () => import('./games/i-nephi/route.tsx'),
       },
+      {
+        path: 'games/jaredite-barges',
+        lazy: () => import('./games/jaredite-barges/route.tsx'),
+      },
       { path: 'fun', lazy: () => import('./pages/sandbox/route.tsx') },
       { path: 'about', lazy: () => import('./pages/about/route.tsx') },
       { path: '*', element: <NotFoundPage /> },

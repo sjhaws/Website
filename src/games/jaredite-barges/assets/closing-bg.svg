@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Closing screen: morning on the shore of the promised land. The barges
+       have landed, and the people bow down upon the face of the land
+       (Ether 6:12). The story goes in the sky; the people are below it. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb4e6"/>
+      <stop offset="0.6" stop-color="#bfe3f2"/>
+      <stop offset="1" stop-color="#ffe9b8"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4aa6c4"/>
+      <stop offset="1" stop-color="#2a7895"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff6c8" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="barge" viewBox="-120 -60 240 100" overflow="visible">
+      <path d="M-108 -16 C-82 -46 82 -46 108 -16 C88 22 -88 22 -108 -16 Z" fill="#6e4527" stroke="#2e1c10" stroke-width="3"/>
+      <path d="M-98 -10 C-60 4 60 4 98 -10" fill="none" stroke="#8f5a2c" stroke-width="3"/>
+      <path d="M-90 -26 C-50 -40 50 -40 90 -26" fill="none" stroke="#c99a5b" stroke-width="3" opacity="0.8"/>
+      <path d="M-108 -16 L-116 -26 M108 -16 L116 -26" stroke="#6e4527" stroke-width="6" stroke-linecap="round"/>
+      <rect x="-10" y="-44" width="20" height="6" rx="2" fill="#8f5a2c"/>
+    </symbol>
+    <!-- Someone bowed down with their face to the ground, facing left. -->
+    <symbol id="bowing" viewBox="0 -54 90 54" overflow="visible">
+      <path d="M86 0 C88 -22 76 -42 52 -46 C36 -48 22 -40 16 -26 L14 -12 C26 -14 36 -8 40 0 Z" fill="currentColor" stroke="#2a1d14" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M62 0 L90 0 L86 -8 Z" fill="#5a3b26"/>
+      <path d="M34 -36 C24 -26 12 -6 -6 -1" fill="none" stroke="#2a1d14" stroke-width="9" stroke-linecap="round"/>
+      <path d="M34 -36 C24 -26 12 -6 -6 -1" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="13" cy="-9" r="9" fill="#5a3b26" stroke="#2a1d14" stroke-width="2.5"/>
+    </symbol>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1650" cy="430" r="230" fill="url(#sunGlow)"/>
+  <circle cx="1650" cy="430" r="78" fill="#fff2b0"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="300" cy="170" rx="120" ry="34"/><ellipse cx="380" cy="150" rx="80" ry="36"/>
+    <ellipse cx="1180" cy="110" rx="140" ry="32"/><ellipse cx="1100" cy="96" rx="70" ry="30"/>
+  </g>
+  <rect y="640" width="1920" height="440" fill="url(#sea)"/>
+  <path d="M760 820 C860 720 1000 570 1160 548 C1300 530 1440 520 1600 508 C1760 500 1880 540 1920 560 L1920 820 Z" fill="#7aac62"/>
+  <path d="M900 830 C1000 720 1140 620 1300 608 C1460 598 1620 590 1780 600 C1860 606 1900 620 1920 630 L1920 830 Z" fill="#5f9c45"/>
+  <g fill="none" stroke="#bfe8f4" stroke-width="4" stroke-linecap="round" opacity="0.6">
+    <path d="M120 690 q20 -8 40 0"/><path d="M420 720 q20 -8 40 0"/><path d="M760 680 q20 -8 40 0"/>
+    <path d="M260 790 q24 -10 48 0"/><path d="M600 830 q24 -10 48 0"/>
+  </g>
+  <path d="M0 1080 L0 960 C300 930 620 860 900 800 C1200 736 1560 700 1920 690 L1920 1080 Z" fill="#e8d29a"/>
+  <path d="M0 960 C300 930 620 860 900 800 C1200 736 1560 700 1920 690" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.85"/>
+  <path d="M0 1080 L0 1010 C340 990 700 930 1000 880 C1320 828 1640 800 1920 790 L1920 1080 Z" fill="#f0dfae"/>
+  <g fill="#3f7d34" stroke="#2b5a25" stroke-width="3">
+    <circle cx="1780" cy="610" r="44"/><circle cx="1860" cy="640" r="36"/><circle cx="1240" cy="640" r="30"/>
+  </g>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(240 950) rotate(-6) scale(0.9)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(560 890) rotate(-4) scale(0.75)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(830 840) rotate(-3) scale(0.6)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1060 800) rotate(-2) scale(0.5)"/>
+  <g>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1130 905) scale(1.25)" color="#7a4b2a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1330 880) scale(1.15)" color="#4d6b8a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1520 870) scale(1.2)" color="#8a6a3a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1710 860) scale(1.05)" color="#6b4a6e"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1860 860) scale(0.8)" color="#556b3a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1010 1010) scale(1.5)" color="#9a5a3a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1230 1000) scale(1.4)" color="#5a5a8a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1450 990) scale(1.0)" color="#8a4a4a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1600 1000) scale(1.5)" color="#4d7a6a"/>
+    <use href="#bowing" xlink:href="#bowing" x="0" y="-54" width="90" height="54" transform="translate(1820 990) scale(1.35)" color="#7a6a4a"/>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="96" viewBox="0 0 240 96">
+  <!-- A Jaredite barge from above, bow to the right. "The ends thereof were
+       peaked; and the top thereof was tight like unto a dish" (Ether 2:17).
+       The hole in the top is unstopped, and the shining stones light it from
+       inside (Ether 2:20, 6:2-3). -->
+  <defs>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b98244"/>
+      <stop offset="0.45" stop-color="#8f5a2c"/>
+      <stop offset="1" stop-color="#58331a"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="0.35" stop-color="#ffe680" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffd84a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M10 52 C42 20 80 14 120 14 C160 14 198 20 230 52 C198 84 160 90 120 90 C80 90 42 84 10 52 Z" fill="#021a29" opacity="0.4"/>
+  <path d="M6 46 C40 14 80 8 120 8 C160 8 200 14 234 46 C200 78 160 84 120 84 C80 84 40 78 6 46 Z" fill="url(#hull)" stroke="#3a2210" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="none" stroke="#5a3418" stroke-width="2" opacity="0.75">
+    <path d="M20 46 C50 22 86 18 120 18 C154 18 190 22 220 46"/>
+    <path d="M36 46 C62 30 92 28 120 28 C148 28 178 30 204 46"/>
+    <path d="M20 46 C50 70 86 74 120 74 C154 74 190 70 220 46"/>
+    <path d="M36 46 C62 62 92 64 120 64 C148 64 178 62 204 46"/>
+    <path d="M52 46 L188 46"/>
+  </g>
+  <path d="M30 34 C60 18 90 13 120 13 C150 13 180 18 210 34" fill="none" stroke="#dcab6c" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  <path d="M6 46 L28 38 L28 54 Z" fill="#4a2a12"/>
+  <path d="M234 46 L212 38 L212 54 Z" fill="#4a2a12"/>
+  <g fill="none" stroke="#e3cc93" stroke-width="3" stroke-linecap="round">
+    <path d="M46 26 Q51 46 46 66"/>
+    <path d="M194 26 Q189 46 194 66"/>
+  </g>
+  <circle cx="120" cy="46" r="28" fill="url(#light)"/>
+  <circle cx="120" cy="46" r="12" fill="#2a1608" stroke="#d9b071" stroke-width="4"/>
+  <circle cx="120" cy="46" r="6.5" fill="#fff3b0"/>
+  <ellipse cx="150" cy="31" rx="9" ry="7" fill="#7a4a24" stroke="#3a2210" stroke-width="2"/>
+  <circle cx="150" cy="31" r="2.5" fill="#d9b071"/>
+</svg>

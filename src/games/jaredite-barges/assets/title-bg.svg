@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Title screen: the eight barges on the sea at night, each lit by the
+       shining stones. The title and Start button go in the open sky. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#02040c"/>
+      <stop offset="0.6" stop-color="#0a1f3d"/>
+      <stop offset="1" stop-color="#18426c"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#103e62"/>
+      <stop offset="1" stop-color="#03121f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"/>
+      <stop offset="0.4" stop-color="#ffd84a" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffd84a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f4f1d0" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#f4f1d0" stop-opacity="0"/>
+    </radialGradient>
+    <!-- A barge from the side: peaked at both ends, "tight like unto a
+         dish" (Ether 2:17), with light from the stones inside. -->
+    <symbol id="barge" viewBox="-120 -60 240 100" overflow="visible">
+      <circle cx="0" cy="-8" r="46" fill="url(#glow)"/>
+      <path d="M-108 -16 C-82 -46 82 -46 108 -16 C88 22 -88 22 -108 -16 Z" fill="#2e1c10" stroke="#120a05" stroke-width="3"/>
+      <path d="M-98 -10 C-60 4 60 4 98 -10" fill="none" stroke="#4e321c" stroke-width="3"/>
+      <path d="M-108 -16 L-116 -26 M108 -16 L116 -26" stroke="#2e1c10" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="0" cy="-12" r="7" fill="#fff3b0"/>
+      <rect x="-10" y="-44" width="20" height="6" rx="2" fill="#4e321c"/>
+    </symbol>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g fill="#ffffff">
+    <circle cx="80" cy="60" r="2"/><circle cx="210" cy="140" r="1.5"/><circle cx="330" cy="40" r="2.5"/>
+    <circle cx="440" cy="190" r="1.5"/><circle cx="560" cy="90" r="2"/><circle cx="690" cy="30" r="1.5"/>
+    <circle cx="760" cy="170" r="2"/><circle cx="880" cy="70" r="1.5"/><circle cx="990" cy="20" r="2"/>
+    <circle cx="1090" cy="150" r="1.5"/><circle cx="1180" cy="60" r="2.5"/><circle cx="1290" cy="120" r="1.5"/>
+    <circle cx="1390" cy="40" r="2"/><circle cx="1480" cy="300" r="1.5"/><circle cx="1720" cy="80" r="2"/>
+    <circle cx="1830" cy="160" r="1.5"/><circle cx="1880" cy="40" r="2"/><circle cx="130" cy="260" r="1.5"/>
+    <circle cx="260" cy="350" r="2"/><circle cx="60" cy="420" r="1.5"/><circle cx="380" cy="480" r="1.5"/>
+    <circle cx="170" cy="560" r="2"/><circle cx="1760" cy="400" r="1.5"/><circle cx="1850" cy="520" r="2"/>
+    <circle cx="1680" cy="560" r="1.5"/><circle cx="1400" cy="480" r="1.5"/><circle cx="520" cy="590" r="1.5"/>
+    <circle cx="640" cy="260" r="1.5"/><circle cx="1300" cy="260" r="1.5"/><circle cx="1880" cy="300" r="1.5"/>
+  </g>
+  <circle cx="1760" cy="150" r="170" fill="url(#moonGlow)"/>
+  <circle cx="1760" cy="150" r="62" fill="#f4f1d0"/>
+  <circle cx="1738" cy="132" r="11" fill="#dedab4"/>
+  <circle cx="1784" cy="174" r="7" fill="#dedab4"/>
+  <rect y="680" width="1920" height="400" fill="url(#sea)"/>
+  <g stroke="#f4f1d0" stroke-linecap="round" opacity="0.5">
+    <path d="M1720 700 h80" stroke-width="5"/>
+    <path d="M1700 730 h120" stroke-width="5"/>
+    <path d="M1730 765 h70" stroke-width="4"/>
+    <path d="M1680 805 h150" stroke-width="5"/>
+    <path d="M1720 850 h90" stroke-width="4"/>
+    <path d="M1670 900 h170" stroke-width="5"/>
+  </g>
+  <g fill="none" stroke="#3d78a3" stroke-width="4" stroke-linecap="round" opacity="0.6">
+    <path d="M80 720 q20 -8 40 0"/><path d="M400 740 q20 -8 40 0"/><path d="M700 712 q20 -8 40 0"/>
+    <path d="M1000 760 q20 -8 40 0"/><path d="M1300 724 q20 -8 40 0"/><path d="M1820 750 q20 -8 40 0"/>
+    <path d="M260 790 q24 -10 48 0"/><path d="M1150 800 q24 -10 48 0"/>
+  </g>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(860 700) scale(0.32)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1060 694) scale(0.28)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1240 712) scale(0.38)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(640 716) scale(0.4)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(380 770) scale(0.62)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1450 790) scale(0.7)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(180 900) scale(1.05)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1720 930) scale(1.15)"/>
+  <path d="M0 960 q60 -26 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 L1920 1080 L0 1080 Z" fill="#0a2c47"/>
+  <path d="M0 960 q60 -26 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0" fill="none" stroke="#4f8fbf" stroke-width="5" opacity="0.7"/>
+  <path d="M-60 1020 q60 -24 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 L1980 1080 L-60 1080 Z" fill="#051a2b"/>
+  <path d="M-60 1020 q60 -24 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0" fill="none" stroke="#2f6a96" stroke-width="4" opacity="0.7"/>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Opening screen: dawn by the seashore. Mount Shelem, where the Lord
+       touched the stones, stands on the left; the people's tents are on the
+       sand; and the eight barges set out to sea (Ether 3:1, 6:4). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2a55"/>
+      <stop offset="0.45" stop-color="#6b4a7a"/>
+      <stop offset="0.78" stop-color="#e07a4a"/>
+      <stop offset="1" stop-color="#f5c26b"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a5f86"/>
+      <stop offset="1" stop-color="#0f2a45"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe7a6" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffe7a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#fff3b0" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#fff3b0" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="barge" viewBox="-120 -60 240 100" overflow="visible">
+      <path d="M-108 -16 C-82 -46 82 -46 108 -16 C88 22 -88 22 -108 -16 Z" fill="#4a2c17" stroke="#1f1209" stroke-width="3"/>
+      <path d="M-98 -10 C-60 4 60 4 98 -10" fill="none" stroke="#6e4527" stroke-width="3"/>
+      <path d="M-90 -26 C-50 -40 50 -40 90 -26" fill="none" stroke="#9a6a3c" stroke-width="3" opacity="0.7"/>
+      <path d="M-108 -16 L-116 -26 M108 -16 L116 -26" stroke="#4a2c17" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="0" cy="-12" r="6" fill="#fff3b0"/>
+      <rect x="-10" y="-44" width="20" height="6" rx="2" fill="#6e4527"/>
+    </symbol>
+    <symbol id="tent" viewBox="-60 -70 120 70" overflow="visible">
+      <path d="M-56 0 L0 -64 L56 0 Z" fill="#c9a37a" stroke="#6b4a2c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M0 -64 L18 0 L-6 0 Z" fill="#7a5634"/>
+      <path d="M-56 0 L0 -64" stroke="#e6c79c" stroke-width="3"/>
+    </symbol>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1460" cy="640" r="260" fill="url(#sunGlow)"/>
+  <circle cx="1460" cy="640" r="110" fill="#ffd98a"/>
+  <path d="M0 640 L0 330 L140 250 L260 150 L330 118 L420 210 L560 300 L700 420 L820 520 L900 640 Z" fill="#2e2440"/>
+  <path d="M330 118 L420 210 L560 300 L700 420 L820 520 L900 640 L610 640 L520 450 L420 300 Z" fill="#3e3156"/>
+  <circle cx="330" cy="122" r="70" fill="url(#glow)"/>
+  <path d="M330 92 l6 22 l22 6 l-22 6 l-6 22 l-6 -22 l-22 -6 l22 -6 Z" fill="#ffffff"/>
+  <rect y="640" width="1920" height="440" fill="url(#sea)"/>
+  <g stroke="#ffd98a" stroke-linecap="round" opacity="0.6">
+    <path d="M1400 660 h120" stroke-width="6"/>
+    <path d="M1380 690 h160" stroke-width="6"/>
+    <path d="M1410 725 h100" stroke-width="5"/>
+    <path d="M1360 765 h200" stroke-width="6"/>
+    <path d="M1400 810 h120" stroke-width="5"/>
+    <path d="M1350 860 h220" stroke-width="6"/>
+  </g>
+  <g fill="none" stroke="#7d9cc0" stroke-width="4" stroke-linecap="round" opacity="0.5">
+    <path d="M980 700 q20 -8 40 0"/><path d="M1180 730 q20 -8 40 0"/><path d="M1700 690 q20 -8 40 0"/>
+    <path d="M1080 800 q24 -10 48 0"/><path d="M1760 780 q24 -10 48 0"/><path d="M1240 900 q24 -10 48 0"/>
+  </g>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1250 666) scale(0.22)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1620 672) scale(0.24)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1760 700) scale(0.32)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1100 690) scale(0.3)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1500 730) scale(0.42)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1180 770) scale(0.55)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1720 860) scale(0.85)"/>
+  <use href="#barge" xlink:href="#barge" x="-120" y="-60" width="240" height="100" transform="translate(1340 950) scale(1.05)"/>
+  <path d="M0 830 C260 820 560 870 760 960 C840 1000 900 1040 940 1080 L0 1080 Z" fill="#d8b77c"/>
+  <path d="M0 830 C260 820 560 870 760 960 C840 1000 900 1040 940 1080" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity="0.8"/>
+  <path d="M0 900 C240 890 480 930 660 1000 C720 1030 760 1060 780 1080 L0 1080 Z" fill="#e7cc93"/>
+  <use href="#tent" xlink:href="#tent" x="-60" y="-70" width="120" height="70" transform="translate(150 960) scale(1.1)"/>
+  <use href="#tent" xlink:href="#tent" x="-60" y="-70" width="120" height="70" transform="translate(330 920) scale(0.9)"/>
+  <use href="#tent" xlink:href="#tent" x="-60" y="-70" width="120" height="70" transform="translate(470 1010) scale(1.2)"/>
+</svg>

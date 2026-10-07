@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!-- One of the small stones the Lord touched: "white and clear, even as
+       transparent glass" (Ether 3:1), shining in the dark (Ether 6:3). -->
+  <defs>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe0" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#ffe97a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd84a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="40" cy="40" r="40" fill="url(#halo)"/>
+  <path d="M40 22 L55 32 L53 50 L40 59 L27 50 L25 32 Z" fill="#fffef4" stroke="#d9c46a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M40 22 L55 32 L40 38 L25 32 Z" fill="#ffffff"/>
+  <path d="M25 32 L40 38 L40 59 L27 50 Z" fill="#f3ecc6"/>
+  <path d="M55 32 L53 50 L40 59 L40 38 Z" fill="#e9dfa8"/>
+  <path d="M60 14 L62 20 L68 22 L62 24 L60 30 L58 24 L52 22 L58 20 Z" fill="#ffffff"/>
+</svg>

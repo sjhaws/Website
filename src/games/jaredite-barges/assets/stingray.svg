@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="150" viewBox="0 0 170 150">
+  <!-- A stingray gliding, seen from above, head to the right. -->
+  <defs>
+    <radialGradient id="back" cx="0.62" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#a48a6a"/>
+      <stop offset="1" stop-color="#6e5a44"/>
+    </radialGradient>
+  </defs>
+  <path d="M64 75 C44 74 22 70 2 62" fill="none" stroke="#5c4a37" stroke-width="5" stroke-linecap="round"/>
+  <path d="M26 69 l-8 -6 M26 69 l-8 5" stroke="#5c4a37" stroke-width="3" stroke-linecap="round"/>
+  <path d="M160 75 C154 60 136 36 104 6 C92 30 76 54 56 75 C76 96 92 120 104 144 C136 114 154 90 160 75 Z" fill="url(#back)" stroke="#4a3b2b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M104 18 C96 38 84 56 70 72" fill="none" stroke="#c4ab88" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <g fill="#4f3f2e" opacity="0.45">
+    <circle cx="100" cy="52" r="5"/>
+    <circle cx="118" cy="64" r="4"/>
+    <circle cx="96" cy="94" r="5"/>
+    <circle cx="120" cy="88" r="4"/>
+    <circle cx="84" cy="74" r="4"/>
+    <circle cx="108" cy="116" r="3.5"/>
+    <circle cx="110" cy="34" r="3.5"/>
+  </g>
+  <ellipse cx="140" cy="66" rx="5" ry="4" fill="#3a2d20"/>
+  <ellipse cx="140" cy="84" rx="5" ry="4" fill="#3a2d20"/>
+</svg>

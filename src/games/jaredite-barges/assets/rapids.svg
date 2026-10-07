@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240">
+  <!-- Rough, churning water seen from above. The game stretches it to each
+       patch's size and draws arrows showing which way the current flows. -->
+  <defs>
+    <radialGradient id="churn" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9adcf2" stop-opacity="0.8"/>
+      <stop offset="0.65" stop-color="#3f9fcb" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#3f9fcb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="240" cy="120" rx="238" ry="118" fill="url(#churn)"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity="0.75">
+    <path d="M60 86 q30 -14 60 0 t60 0 t60 0" stroke-width="5"/>
+    <path d="M40 122 q30 -14 60 0 t60 0 t60 0 t60 0" stroke-width="6"/>
+    <path d="M70 158 q30 -14 60 0 t60 0 t60 0" stroke-width="5"/>
+    <path d="M130 52 q24 -10 48 0 t48 0" stroke-width="4"/>
+    <path d="M140 192 q24 -10 48 0 t48 0" stroke-width="4"/>
+  </g>
+  <g fill="#ffffff" opacity="0.7">
+    <circle cx="96" cy="64" r="5"/>
+    <circle cx="232" cy="40" r="4"/>
+    <circle cx="300" cy="200" r="5"/>
+    <circle cx="120" cy="186" r="4"/>
+    <circle cx="380" cy="80" r="4"/>
+    <circle cx="400" cy="166" r="5"/>
+  </g>
+</svg>

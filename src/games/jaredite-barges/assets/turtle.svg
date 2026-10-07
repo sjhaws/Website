@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="110" viewBox="0 0 120 110">
+  <!-- A sea turtle swimming, seen from above, head to the right. -->
+  <g fill="#86b85e" stroke="#3e5f2c" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M70 30 C78 14 92 4 104 4 C100 16 92 28 80 36 Z"/>
+    <path d="M70 80 C78 96 92 106 104 106 C100 94 92 82 80 74 Z"/>
+    <path d="M30 36 C22 28 12 24 6 26 C10 34 18 40 28 42 Z"/>
+    <path d="M30 74 C22 82 12 86 6 84 C10 76 18 70 28 68 Z"/>
+    <path d="M14 55 L24 50 L24 60 Z"/>
+    <ellipse cx="104" cy="55" rx="14" ry="11"/>
+  </g>
+  <circle cx="110" cy="49" r="2.5" fill="#1d2a14"/>
+  <circle cx="110" cy="61" r="2.5" fill="#1d2a14"/>
+  <ellipse cx="60" cy="55" rx="42" ry="34" fill="#4f7f39" stroke="#2c4a20" stroke-width="3"/>
+  <g fill="#6c9c4a" stroke="#365a26" stroke-width="2" stroke-linejoin="round">
+    <path d="M48 44 L60 38 L72 44 L72 56 L60 62 L48 56 Z" transform="translate(0 -1)"/>
+    <path d="M30 42 L44 40 L48 55 L44 70 L30 68 L24 55 Z"/>
+    <path d="M76 40 L90 42 L96 55 L90 68 L76 70 L72 55 Z"/>
+    <path d="M48 24 L72 24 L74 38 L60 38 L46 38 Z"/>
+    <path d="M48 86 L72 86 L74 72 L60 72 L46 72 Z"/>
+  </g>
+  <path d="M38 36 C48 28 64 26 76 30" fill="none" stroke="#a7d080" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+</svg>
