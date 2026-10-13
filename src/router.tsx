@@ -5,7 +5,8 @@ import { GamesPage } from './pages/GamesPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 
-// Each game, the Sandbox and the About page load their code only when opened.
+// Each game, the Sandbox, the About page and the privacy policy load their
+// code only when opened.
 export const router = createBrowserRouter([
   {
     element: <SiteLayout />,
@@ -51,6 +52,10 @@ export const router = createBrowserRouter([
       },
       { path: 'fun', lazy: () => import('./pages/sandbox/route.tsx') },
       { path: 'about', lazy: () => import('./pages/about/route.tsx') },
+      {
+        path: 'privacy/i-nephi',
+        lazy: () => import('./pages/privacy/i-nephi.tsx'),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
