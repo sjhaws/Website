@@ -46,6 +46,9 @@ export const ZONES: readonly Zone[] = [
           to a new position as the IT Project Manager working with NetSuite,
           Workday, and our Active Directory (hybrid).
         </p>
+        <p>
+          Today, I'm an IT Director and Consultant with an enthusiasm for AI.
+        </p>
       </>
     ),
   },
@@ -187,42 +190,61 @@ export function zoneById(id: ZoneId): Zone {
 }
 
 // Props: smaller things around the room to discover. They have no beacon;
-// hovering names them, and clicking shows the caption (or follows the link).
+// hovering names them, and clicking zooms in and shows the caption.
 export type PropId =
-  'arcade' | 'workbench' | 'balloons' | 'cheeseCave' | 'piano'
+  'arcade' | 'workbench' | 'balloons' | 'cheeseCave' | 'piano' | 'coatStand'
 
 export type Prop = {
-  label: string
+  place: string
+  title: string
   caption: string
-  /** An in-site path to open instead of showing the caption. */
+  /** An in-site path the prop's Start button opens. */
   link?: string
 }
 
 export const PROPS: Record<PropId, Prop> = {
   arcade: {
-    label: 'The Arcade: play my games',
-    caption: 'Retro games are a favourite, so I build my own.',
+    place: 'The Arcade',
+    title: 'Retro Games',
+    caption:
+      'Retro games are a favourite, so I build my own. Press Start to play them.',
     link: '/games',
   },
   workbench: {
-    label: 'The Workbench',
+    place: 'The Workbench',
+    title: 'Tinkering',
     caption:
       'My Linux box, a 3D printer and an Aryzon AR headset: there is always something to tinker with.',
   },
   balloons: {
-    label: 'Water Balloons',
+    place: 'The Balloon Bucket',
+    title: 'Water Fights',
     caption: 'Always ready for a water fight.',
   },
   cheeseCave: {
-    label: 'The Cheese Cave',
+    place: 'The Cheese Cave',
+    title: 'Cheese Making',
     caption: 'Wheels of homemade cheese, quietly ageing.',
   },
   piano: {
-    label: 'The Piano',
+    place: 'The Piano',
+    title: 'Music',
     caption: 'I play the piano, and I arrange hymns for the organ.',
+  },
+  coatStand: {
+    place: 'The Coat Stand',
+    title: 'Dressing Up',
+    caption: "It's always better to overdress.",
   },
 }
 
+/** Anything in the room that can be zoomed into. */
+export type SpotId = ZoneId | PropId
+
 export function isZone(id: string): id is ZoneId {
   return ZONES.some((zone) => zone.id === id)
+}
+
+export function spotInfo(id: SpotId): { place: string; title: string } {
+  return isZone(id) ? zoneById(id) : PROPS[id]
 }

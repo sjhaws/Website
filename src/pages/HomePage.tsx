@@ -18,8 +18,8 @@ export function HomePage() {
           </RetroLink>
         </li>
         <li>
-          <RetroLink to="/about" size="large">
-            Behind the Curtain
+          <RetroLink to="/" size="large">
+            TARDIS
           </RetroLink>
         </li>
         <li>

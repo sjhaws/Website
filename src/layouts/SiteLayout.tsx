@@ -6,13 +6,15 @@ export function SiteLayout() {
   return (
     <>
       <header className={styles.header}>
-        <Link to="/" className={styles.brand}>
+        <Link to="/home" className={styles.brand}>
           <img src={logo} alt="HawsFun" />
         </Link>
         <nav className={styles.nav} aria-label="Main">
           <NavLink to="/games">Games</NavLink>
           <NavLink to="/fun">Sandbox</NavLink>
-          <NavLink to="/about">Behind the Curtain</NavLink>
+          <NavLink to="/" end>
+            TARDIS
+          </NavLink>
         </nav>
       </header>
       <main className={styles.main}>

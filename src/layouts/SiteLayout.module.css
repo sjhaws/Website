@@ -8,6 +8,11 @@
   border-bottom: 2px solid #1c1c1c;
 }
 
+/* Pages that fill the screen (the 3D console room) hide the header. */
+:global(body[data-immersive]) .header {
+  display: none;
+}
+
 .brand {
   display: flex;
   align-items: center;

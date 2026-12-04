@@ -1,4 +1,4 @@
-/* Behind the Curtain keeps its own console-room look instead of the site's
+/* The TARDIS keeps its own console-room look instead of the site's
    retro one: copper, amber glow and serif headings. */
 .stage,
 .textPage {
@@ -77,8 +77,6 @@
 
 .primary,
 .topButtons button,
-.dock button,
-.panelFoot button,
 .close {
   font: inherit;
   color: var(--ink);
@@ -124,32 +122,9 @@
   border-color: var(--amber);
 }
 
-/* ------------------------------------------------------------- intro */
+/* -------------------------------------------------------- text header */
 
-.intro {
-  position: absolute;
-  top: 50%;
-  left: clamp(16px, 5vw, 64px);
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(380px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
-  overflow: auto;
-  padding: 22px 24px;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: blur(6px);
-  line-height: 1.5;
-}
-
-.intro p {
-  margin: 0;
-}
-
-.introHead,
+/* Used by the text version's header. */
 .textHead {
   display: flex;
   align-items: center;
@@ -170,77 +145,13 @@
   line-height: 1.1;
 }
 
-.introPortrait {
-  width: 120px;
-  height: 160px;
-  object-fit: cover;
-  border: 2px solid var(--copper);
-  border-radius: 8px;
-}
-
-.hint {
-  color: var(--ink-dim);
-  font-size: 0.92rem;
-}
-
-/* -------------------------------------------------------------- dock */
-
-.dock {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 16px;
-  display: flex;
-  gap: 6px;
-  width: fit-content;
-  max-width: calc(100% - 24px);
-  margin-inline: auto;
-  overflow-x: auto;
-  padding: 6px;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: blur(6px);
-}
-
-.dock button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex: none;
-  padding: 6px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  text-align: left;
-}
-
-.dock button:hover,
-.dock button[aria-pressed='true'] {
-  border-color: var(--edge);
-  background: rgba(200, 138, 79, 0.18);
-}
-
-.dockTitle {
-  font-size: 0.98rem;
-}
-
-.dockPlace {
-  color: var(--ink-dim);
-  font-size: 0.72rem;
-}
-
-.dock .dockRotor .dockTitle {
-  color: var(--amber);
-}
-
 /* ------------------------------------------------------------- panel */
 
 .panel {
   position: absolute;
   top: 60px;
   right: 16px;
-  bottom: 96px;
+  bottom: 16px;
   display: flex;
   flex-direction: column;
   width: min(440px, calc(100% - 32px));
@@ -250,6 +161,12 @@
   backdrop-filter: blur(8px);
   box-shadow: 0 0 40px rgba(255, 150, 60, 0.15);
   animation: panel-in 0.35s ease-out;
+}
+
+/* Props have a short caption, so their panel only grows as tall as needed. */
+.panelCompact {
+  bottom: auto;
+  max-height: calc(100% - 76px);
 }
 
 @keyframes panel-in {
@@ -305,26 +222,6 @@
 .textSection a {
   color: var(--amber);
   font-weight: bold;
-}
-
-.panelFoot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--edge);
-}
-
-.panelFoot button {
-  padding: 6px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  background: transparent;
-  font-size: 0.9rem;
-}
-
-.panelFoot button:hover {
-  border-color: var(--amber);
 }
 
 .toast {
@@ -469,17 +366,6 @@
 /* ------------------------------------------------------------ narrow */
 
 @media (max-width: 760px) {
-  .intro {
-    top: auto;
-    bottom: 16px;
-    transform: none;
-    left: 16px;
-  }
-
-  .introPortrait {
-    display: none;
-  }
-
   .panel {
     top: auto;
     left: 8px;
@@ -495,10 +381,6 @@
       opacity: 0;
       transform: translateY(24px);
     }
-  }
-
-  .dock {
-    bottom: 8px;
   }
 }
 

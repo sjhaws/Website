@@ -13,6 +13,7 @@ import {
   Group,
   HemisphereLight,
   InstancedMesh,
+  LatheGeometry,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -63,7 +64,7 @@ import {
   seeded,
   type Materials,
 } from './kit.ts'
-import type { PropId, ZoneId } from '../content.tsx'
+import type { SpotId, ZoneId } from '../content.tsx'
 import { buildProps } from './props.ts'
 import {
   beaconTexture,
@@ -85,8 +86,8 @@ import {
 //   225° stairs · 270° chalkboard · 300° coat stand
 // Personality props fill the gaps; see props.ts.
 
-export type SceneTarget = ZoneId | PropId | 'lever'
-export type View = ZoneId | 'overview' | 'intro'
+export type SceneTarget = SpotId | 'lever' | 'arcadeStart' | 'exit'
+export type View = SpotId | 'overview' | 'exit'
 
 export type TardisOptions = {
   reducedMotion: boolean
@@ -385,41 +386,170 @@ function buildPlatform(M: Materials) {
 
 function buildCoatStand(M: Materials) {
   const g = new Group()
+  g.userData.zone = 'coatStand' satisfies SceneTarget
   g.position.copy(polar(9.3, 300, 0))
   faceCentre(g, 300)
-  g.add(mesh(new CylinderGeometry(0.03, 0.03, 1.9, 8), M.darkWood, 0, 0.95, 0))
+
+  // The stand: a pole on three splayed feet, with hooks round the top.
   g.add(
-    mesh(new CylinderGeometry(0.25, 0.28, 0.04, 16), M.darkWood, 0, 0.02, 0),
+    mesh(new CylinderGeometry(0.028, 0.034, 1.95, 10), M.darkWood, 0, 0.98, 0),
   )
-  // A long dark coat with a red lining, hung on the stand.
-  const coat = mesh(
-    new CylinderGeometry(0.16, 0.36, 1.25, 16, 1, true, 0, Math.PI * 1.75),
-    [
-      new MeshStandardMaterial({
-        color: 0x161a26,
-        roughness: 0.8,
-        side: DoubleSide,
-      }),
-    ],
+  g.add(mesh(new SphereGeometry(0.05, 12, 10), M.darkWood, 0, 1.97, 0))
+  for (let i = 0; i < 3; i++) {
+    const foot = new Group()
+    foot.rotation.y = deg(i * 120 + 60)
+    const leg = mesh(
+      new BoxGeometry(0.04, 0.03, 0.34),
+      M.darkWood,
+      0,
+      0.06,
+      0.15,
+    )
+    leg.rotation.x = 0.25
+    foot.add(leg)
+    g.add(foot)
+  }
+  for (let i = 0; i < 4; i++) {
+    const arm = new Group()
+    arm.position.y = 1.84
+    arm.rotation.y = deg(i * 90)
+    const hook = mesh(
+      new TorusGeometry(0.05, 0.009, 6, 12, Math.PI * 1.2),
+      M.brass,
+      0,
+      0.03,
+      0.05,
+    )
+    hook.rotation.y = Math.PI / 2
+    hook.rotation.z = -Math.PI / 2
+    arm.add(hook)
+    g.add(arm)
+  }
+
+  // The coat: a long dark coat with a red lining, hung by its collar from the
+  // front hook, open down the front.
+  const coat = new Group()
+  coat.position.set(0, 1.82, 0.2)
+  coat.rotation.x = 0.04
+  const cloth = new MeshStandardMaterial({
+    color: 0x262d40,
+    roughness: 0.85,
+    metalness: 0.05,
+    side: DoubleSide,
+  })
+  const lining = new MeshStandardMaterial({
+    color: 0x8c1515,
+    roughness: 0.6,
+    side: BackSide,
+  })
+  // Side profile, from the collar down to the hem: (radius, height).
+  const profile: [number, number][] = [
+    [0.07, 0],
+    [0.17, -0.04],
+    [0.22, -0.12],
+    [0.21, -0.35],
+    [0.19, -0.6],
+    [0.22, -0.85],
+    [0.27, -1.2],
+  ]
+  const gap = 0.42 // radians open at the front
+  const body = (inset: number, material: Material) => {
+    const shape = new LatheGeometry(
+      profile.map(([r, y]) => new Vector2(r - inset, y)),
+      32,
+      gap / 2,
+      Math.PI * 2 - gap,
+    )
+    const m = mesh(shape, material)
+    m.scale.z = 0.6 // a hanging coat is flatter than it is wide
+    return m
+  }
+  coat.add(body(0, cloth), body(0.008, lining))
+
+  // Sleeves hanging from the shoulders.
+  for (const side of [-1, 1]) {
+    const sleeve = mesh(
+      new CylinderGeometry(0.06, 0.075, 0.62, 12),
+      cloth,
+      side * 0.22,
+      -0.42,
+      0.01,
+    )
+    sleeve.rotation.z = side * 0.08
+    coat.add(sleeve)
+    const cuff = mesh(
+      new CylinderGeometry(0.066, 0.066, 0.02, 12, 1, true),
+      lining,
+      side * 0.245,
+      -0.72,
+      0.01,
+    )
+    cuff.material = new MeshStandardMaterial({
+      color: 0x8c1515,
+      roughness: 0.6,
+      side: DoubleSide,
+    })
+    coat.add(cuff)
+  }
+
+  // A turned-up collar and lapels folding back to show the lining.
+  const collar = mesh(
+    new CylinderGeometry(
+      0.09,
+      0.08,
+      0.09,
+      20,
+      1,
+      true,
+      gap / 2,
+      Math.PI * 2 - gap,
+    ),
+    cloth,
     0,
-    1.15,
-    0.06,
+    0.03,
+    0,
   )
-  coat.rotation.y = deg(-45)
+  collar.scale.z = 0.7
+  coat.add(collar)
+  const liningFace = new MeshStandardMaterial({
+    color: 0x8c1515,
+    roughness: 0.6,
+  })
+  for (const side of [-1, 1]) {
+    const lapel = new Group()
+    lapel.position.set(side * 0.07, -0.08, 0.1)
+    lapel.rotation.z = side * -0.35
+    lapel.rotation.y = side * 0.5
+    lapel.add(mesh(new BoxGeometry(0.06, 0.26, 0.012), cloth, 0, -0.12, 0))
+    lapel.add(
+      mesh(new BoxGeometry(0.05, 0.24, 0.002), liningFace, 0, -0.12, -0.007),
+    )
+    coat.add(lapel)
+  }
+  // Buttons down one edge, and pocket flaps.
+  for (let i = 0; i < 4; i++) {
+    coat.add(
+      mesh(
+        new SphereGeometry(0.012, 8, 6),
+        M.black,
+        -0.075,
+        -0.4 - i * 0.13,
+        0.128,
+      ),
+    )
+  }
+  for (const side of [-1, 1]) {
+    coat.add(
+      mesh(
+        new BoxGeometry(0.12, 0.025, 0.01),
+        cloth,
+        side * 0.15,
+        -0.72,
+        0.105,
+      ),
+    )
+  }
   g.add(coat)
-  const lining = mesh(
-    new CylinderGeometry(0.15, 0.35, 1.2, 16, 1, true, 0, Math.PI * 1.75),
-    new MeshStandardMaterial({
-      color: 0x7a1414,
-      roughness: 0.7,
-      side: BackSide,
-    }),
-    0,
-    1.15,
-    0.06,
-  )
-  lining.rotation.y = deg(-45)
-  g.add(lining)
   return g
 }
 
@@ -586,8 +716,8 @@ function buildConsole(M: Materials, track: (t: Texture) => void) {
   // Scanner screen on an arm, facing the doors.
   const scanTex = scannerTexture([
     'STEVEN HAWS',
-    'IT Project Manager',
-    'NetSuite · Workday · AD',
+    'IT Director & Consultant',
+    'Enthusiasm: AI',
     'Location: Utah, Earth',
     'Status: bigger inside',
   ])
@@ -717,17 +847,16 @@ function buildDoors(M: Materials, track: (t: Texture) => void) {
 
   const stars = starfieldTexture()
   track(stars)
-  g.add(
-    decor(
-      mesh(
-        new PlaneGeometry(2.4, 3.0),
-        new MeshBasicMaterial({ map: stars }),
-        0,
-        1.5,
-        -0.3,
-      ),
-    ),
+  // Space beyond the doors: clicking it (once they are open) is the way out.
+  const space = mesh(
+    new PlaneGeometry(2.4, 3.0),
+    new MeshBasicMaterial({ map: stars }),
+    0,
+    1.5,
+    -0.3,
   )
+  space.userData.zone = 'exit' satisfies SceneTarget
+  g.add(space)
   // Frame.
   const frame = M.doorBlue
   g.add(mesh(new BoxGeometry(0.3, 3.3, 0.5), frame, -1.3, 1.65, -0.15))
@@ -1252,7 +1381,6 @@ function zoneShot(theta: number, r: number, targetY = 1.0, offset = -10): Shot {
 }
 
 const SHOTS: Record<View, Shot> = {
-  intro: { pos: polar(10.4, 0, 1.85), target: new Vector3(0, 2.1, 0) },
   overview: { pos: polar(8.4, 35, 4.4), target: new Vector3(0, 1.8, 0) },
   console: { pos: polar(3.9, 6, 2.9), target: new Vector3(0, 2.05, 0.6) },
   doors: { pos: polar(5.6, 4, 2.3), target: polar(ROOM_R - 0.4, 0, 1.8) },
@@ -1261,6 +1389,21 @@ const SHOTS: Record<View, Shot> = {
   family: { pos: polar(6.7, 129, 1.75), target: polar(9.6, 135, 1.05) },
   chalkboard: zoneShot(270, 9, 2.0, 8),
   library: { pos: polar(6.2, 186, 4.9), target: polar(11.4, 180, 5.6) },
+  // The personality props (see props.ts for where each one stands).
+  arcade: { pos: polar(7.4, 39, 1.65), target: polar(9.7, 35, 1.25) },
+  balloons: { pos: polar(7.5, 58, 1.35), target: polar(9.3, 55, 0.3) },
+  cheeseCave: { pos: polar(7.7, 174, 1.6), target: polar(10.9, 168, 0.8) },
+  workbench: { pos: polar(8.3, 188, 1.6), target: polar(10.8, 192, 0.95) },
+  piano: { pos: polar(7.8, 326, 1.6), target: polar(10.35, 330, 0.9) },
+  coatStand: { pos: polar(7.0, 296, 1.55), target: polar(9.3, 300, 1.2) },
+  // Out through the open doors, on the way back to the main menu.
+  exit: { pos: polar(11.1, 0, 1.6), target: polar(15, 0, 1.6) },
+}
+
+/** The slowly turning overview, from whichever side the camera is on. */
+function overviewFrom(camera: Vector3): Shot {
+  const angle = MathUtils.radToDeg(Math.atan2(camera.x, camera.z))
+  return { pos: polar(8.4, angle, 4.4), target: SHOTS.overview.target.clone() }
 }
 
 const BEACONS: Record<ZoneId, Vector3> = {
@@ -1302,7 +1445,7 @@ export function startTardis(
   scene.environmentIntensity = 0.28
 
   const camera = new PerspectiveCamera(55, 1, 0.05, 100)
-  camera.position.copy(SHOTS.intro.pos)
+  camera.position.copy(SHOTS.overview.pos)
 
   const M = makeMaterials()
   scene.add(buildShell(M))
@@ -1317,7 +1460,8 @@ export function startTardis(
   scene.add(buildChalkboard(M, track))
   scene.add(buildHobbies(M, track))
   scene.add(buildFamily(M, track))
-  scene.add(buildProps(M, track))
+  const props = buildProps(M, track)
+  scene.add(props.group)
 
   // Lights.
   scene.add(new HemisphereLight(0xffd9a8, 0x2a1a10, 0.55))
@@ -1412,7 +1556,7 @@ export function startTardis(
   composer.addPass(new OutputPass())
 
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.copy(SHOTS.intro.target)
+  controls.target.copy(SHOTS.overview.target)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
   controls.enablePan = false
@@ -1422,7 +1566,7 @@ export function startTardis(
   controls.maxDistance = 10.5
   controls.minPolarAngle = 0.3
   controls.maxPolarAngle = 2.3
-  controls.autoRotateSpeed = 0.35
+  controls.autoRotateSpeed = 0.5
   controls.update()
 
   // ---- sizing and the panel inset
@@ -1431,6 +1575,8 @@ export function startTardis(
   const inset = { x: 0, y: 0, tx: 0, ty: 0 }
   const applyView = () => {
     camera.aspect = width / height
+    // Tall phone screens get a wider lens so the room still fits.
+    camera.fov = camera.aspect < 1 ? 72 : 55
     if (inset.x || inset.y) {
       camera.setViewOffset(width, height, inset.x, inset.y, width, height)
     } else {
@@ -1450,7 +1596,9 @@ export function startTardis(
   resize()
 
   // ---- camera flights
-  let view: View = 'intro'
+  // The room turns from the start, and again 4 s after the last drag.
+  let lastInteraction = -Infinity
+  let view: View = 'overview'
   let flight: {
     from: Shot
     to: Shot
@@ -1458,9 +1606,10 @@ export function startTardis(
     duration: number
   } | null = null
   const focus = (next: View) => {
-    const from = view
     view = next
-    const to = SHOTS[next]
+    const to = next === 'overview' ? overviewFrom(camera.position) : SHOTS[next]
+    // Back in the overview, the room starts turning again straight away.
+    if (next === 'overview') lastInteraction = -Infinity
     if (options.reducedMotion) {
       camera.position.copy(to.pos)
       controls.target.copy(to.target)
@@ -1471,7 +1620,7 @@ export function startTardis(
       from: { pos: camera.position.clone(), target: controls.target.clone() },
       to,
       t: 0,
-      duration: from === 'intro' ? 2.4 : 1.7,
+      duration: 1.7,
     }
     controls.enabled = false
   }
@@ -1521,8 +1670,7 @@ export function startTardis(
     p.y = MathUtils.clamp(p.y, 0.7, 8.5)
   }
 
-  // ---- idle auto-rotate in the overview
-  let lastInteraction = performance.now()
+  // ---- the overview turns by itself, pausing while someone drags
   const onControlStart = () => {
     lastInteraction = performance.now()
   }
@@ -1621,7 +1769,7 @@ export function startTardis(
     bloom.strength = 0.45 + surge * 0.5
 
     // The doors open while their zone is in view.
-    const doorGoal = view === 'doors' ? 1 : 0
+    const doorGoal = view === 'doors' || view === 'exit' ? 1 : 0
     doorOpen +=
       (doorGoal - doorOpen) *
       Math.min(1, dt * (options.reducedMotion ? 20 : 2.5))
@@ -1632,6 +1780,13 @@ export function startTardis(
       (leverGoal - lever.pivot.rotation.x) * Math.min(1, dt * 9)
     lever.knobMat.emissiveIntensity =
       hovered === 'lever' ? 3.5 : 1.8 + 0.8 * Math.sin(elapsed * 3) * motion
+    // The arcade's Start button blinks once the arcade is in view.
+    props.arcadeStart.emissiveIntensity =
+      view === 'arcade'
+        ? hovered === 'arcadeStart' || Math.sin(elapsed * 6) > 0
+          ? 1.4
+          : 0.3
+        : 0.6
     doors.left.rotation.y = -doorOpen * deg(75)
     doors.right.rotation.y = doorOpen * deg(75)
 
@@ -1664,8 +1819,10 @@ export function startTardis(
       controls.autoRotate =
         view === 'overview' &&
         !options.reducedMotion &&
-        now - lastInteraction > 6000
-      controls.update()
+        now - lastInteraction > 4000
+      // Pass the frame time so the turning speed doesn't depend on the
+      // screen's frame rate.
+      controls.update(dt)
       keepInside()
     }
 

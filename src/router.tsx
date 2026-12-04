@@ -1,18 +1,20 @@
-import { createBrowserRouter } from 'react-router'
+import { Navigate, createBrowserRouter } from 'react-router'
 import { SiteLayout } from './layouts/SiteLayout.tsx'
 import { ErrorPage } from './pages/ErrorPage.tsx'
 import { GamesPage } from './pages/GamesPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 
-// Each game, the Sandbox, the About page and the privacy policy load their
-// code only when opened.
+// The TARDIS (the 3D console room) is the landing page, and the main menu
+// lives at /home. Each game, the Sandbox, the TARDIS and the privacy policy
+// load their code only when opened.
 export const router = createBrowserRouter([
   {
     element: <SiteLayout />,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, lazy: () => import('./pages/about/route.tsx') },
+      { path: 'home', element: <HomePage /> },
       { path: 'games', element: <GamesPage /> },
       {
         path: 'games/apostle-flashcards',
@@ -51,7 +53,8 @@ export const router = createBrowserRouter([
         lazy: () => import('./games/jaredite-barges/route.tsx'),
       },
       { path: 'fun', lazy: () => import('./pages/sandbox/route.tsx') },
-      { path: 'about', lazy: () => import('./pages/about/route.tsx') },
+      // The TARDIS used to live here; keep old links working.
+      { path: 'about', element: <Navigate to="/" replace /> },
       {
         path: 'privacy/i-nephi',
         lazy: () => import('./pages/privacy/i-nephi.tsx'),

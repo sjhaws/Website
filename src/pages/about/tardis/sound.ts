@@ -8,11 +8,13 @@ export type SoundName =
   | 'close'
   | 'doors'
   | 'takeOff'
+  | 'exit'
   | 'arcade'
   | 'balloons'
   | 'cheeseCave'
   | 'workbench'
   | 'piano'
+  | 'coatStand'
 
 export type RoomSound = {
   /** Call from a click: creates or resumes audio and starts the hum. */
@@ -259,6 +261,11 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       tone(audio, 'sine', 70, end - 0.2, 0.7, 0.01, 0.6, 38)
       noise(audio, end - 0.2, 0.25, 'lowpass', 600, 0.3)
     },
+    exit(audio, t) {
+      // A rising rush of air as we step out into space.
+      noise(audio, t, 1.2, 'bandpass', 250, 0.4, 2600)
+      tone(audio, 'sine', 220, t, 0.06, 0.4, 0.8, 660)
+    },
     arcade(audio, t) {
       // An ascending chiptune flourish.
       ;[1047, 1319, 1568, 2093].forEach((f, i) =>
@@ -289,6 +296,11 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       ;[220, 247, 196, 262, 220, 294].forEach((f, i) =>
         tone(audio, 'square', f, t + 0.5 + i * 0.11, 0.03, 0.005, 0.1),
       )
+    },
+    coatStand(audio, t) {
+      // The swish of a long coat.
+      noise(audio, t, 0.35, 'bandpass', 1800, 0.25, 700)
+      noise(audio, t + 0.25, 0.3, 'bandpass', 1200, 0.15, 500)
     },
     piano(audio, t) {
       // A rolled chord, with a few harmonics for a piano-ish tone.

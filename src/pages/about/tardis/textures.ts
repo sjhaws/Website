@@ -533,3 +533,58 @@ export function sheetMusicTexture() {
   }
   return toTexture(el)
 }
+
+/** Text in the site's pixel font, redrawn once the font has loaded. */
+function pixelText(
+  el: HTMLCanvasElement,
+  texture: Texture,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const ctx = el.getContext('2d')
+  if (!ctx) return
+  draw(ctx)
+  document.fonts
+    ?.load('16px "Press Start 2P"')
+    .then(() => {
+      draw(ctx)
+      texture.needsUpdate = true
+    })
+    .catch(() => {})
+}
+
+/** The label on the arcade's Start button. */
+export function startLabelTexture() {
+  const { el } = canvas(256, 96)
+  const texture = toTexture(el)
+  pixelText(el, texture, (ctx) => {
+    ctx.fillStyle = '#c4161c'
+    ctx.fillRect(0, 0, 256, 96)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '34px "Press Start 2P", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('START', 128, 52)
+  })
+  return texture
+}
+
+/** The arcade's attract screen: the pixel landscape with PRESS START. */
+export function arcadeScreenTexture() {
+  const base = retroScreenTexture()
+  const el = base.image as HTMLCanvasElement
+  const landscape = document.createElement('canvas')
+  landscape.width = el.width
+  landscape.height = el.height
+  landscape.getContext('2d')?.drawImage(el, 0, 0)
+  pixelText(el, base, (ctx) => {
+    ctx.drawImage(landscape, 0, 0)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'
+    ctx.fillRect(0, el.height * 0.32, el.width, 34)
+    ctx.fillStyle = '#fbd000'
+    ctx.font = '14px "Press Start 2P", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('PRESS START', el.width / 2, el.height * 0.32 + 18)
+  })
+  return base
+}

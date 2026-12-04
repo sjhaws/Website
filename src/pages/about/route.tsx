@@ -11,7 +11,15 @@ import { useStoredState } from '../../lib/useStoredState.ts'
 import timeLordLogo from './assets/gal1.png'
 import profile from './assets/profile.jpg'
 import tardisPhoto from './assets/superb-tardis-interior.jpg'
-import { PROPS, ZONES, isZone, zoneById, type ZoneId } from './content.tsx'
+import {
+  PROPS,
+  ZONES,
+  isZone,
+  spotInfo,
+  zoneById,
+  type SpotId,
+  type ZoneId,
+} from './content.tsx'
 import type { SceneTarget, TardisHandle } from './tardis/scene.ts'
 import {
   TAKE_OFF_SECONDS,
@@ -20,7 +28,7 @@ import {
 } from './tardis/sound.ts'
 import styles from './About.module.css'
 
-// Behind the Curtain: a 3D console room. Each area of the room holds one part
+// The TARDIS: a 3D console room, and the site's landing page. Each area of the room holds one part
 // of the About page (see content.tsx). A text version covers browsers without
 // WebGL and anyone who would rather read.
 
@@ -31,7 +39,7 @@ export function Component() {
 
   return (
     <>
-      <title>Behind the Curtain · HawsFun</title>
+      <title>TARDIS · HawsFun</title>
       {textOnly || failed ? (
         <TextVersion
           notice={
@@ -63,14 +71,14 @@ function ConsoleRoom({
   const tipRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<TardisHandle | null>(null)
   const [ready, setReady] = useState(false)
-  const [entered, setEntered] = useState(false)
-  const [selected, setSelected] = useState<ZoneId | null>(null)
+  const [selected, setSelected] = useState<SpotId | null>(null)
+  const selectedRef = useRef<SpotId | null>(null)
   const [hovered, setHovered] = useState<SceneTarget | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const navigate = useNavigate()
 
   // Sound is on unless the visitor turned it off on an earlier visit. It can
-  // only start after a click, so the hum begins with "Step inside".
+  // only start after a click, so the hum begins with the first one.
   const [muted, setMuted] = useStoredState(
     'hawsfun.tardis.muted',
     false,
@@ -95,25 +103,51 @@ function ConsoleRoom({
     setMuted(!muted)
   }
 
-  const select = useCallback((zone: ZoneId) => {
-    setEntered(true)
-    setSelected(zone)
-    handleRef.current?.focus(zone)
-    soundRef.current?.start()
-    soundRef.current?.play(zone === 'doors' ? 'doors' : 'select')
+  // Zoom in on an area or a prop, and open its panel.
+  const select = useCallback((spot: SpotId) => {
+    setSelected(spot)
+    selectedRef.current = spot
+    handleRef.current?.focus(spot)
+    const sound = soundRef.current
+    sound?.start()
+    if (spot === 'doors') sound?.play('doors')
+    else if (isZone(spot) || spot === 'arcade') sound?.play('select')
+    else sound?.play(spot)
   }, [])
 
+  // Back to the slowly turning view of the whole room.
   const close = useCallback(() => {
     setSelected(null)
+    selectedRef.current = null
     handleRef.current?.focus('overview')
     soundRef.current?.play('close')
   }, [])
 
-  const enter = () => {
-    setEntered(true)
-    handleRef.current?.focus('overview')
+  // The arcade's Start button: play the jingle, then go to the games.
+  const pressStart = useCallback(() => {
     soundRef.current?.start()
-  }
+    soundRef.current?.play('arcade')
+    setTimeout(() => navigate('/games'), 450)
+  }, [navigate])
+
+  // Out through the open doors to the site's main menu.
+  const exitToMenu = useCallback(() => {
+    setSelected(null)
+    selectedRef.current = null
+    handleRef.current?.focus('exit')
+    soundRef.current?.start()
+    soundRef.current?.play('exit')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setTimeout(() => navigate('/home'), reduced.matches ? 300 : 1500)
+  }, [navigate])
+
+  // The room fills the screen: hide the site header while it is open.
+  useEffect(() => {
+    document.body.dataset.immersive = ''
+    return () => {
+      delete document.body.dataset.immersive
+    }
+  }, [])
 
   // Pulling the lever: once per take-off.
   const flyingUntil = useRef(0)
@@ -121,7 +155,6 @@ function ConsoleRoom({
     const now = performance.now()
     if (now < flyingUntil.current) return
     flyingUntil.current = now + TAKE_OFF_SECONDS * 1000
-    setEntered(true)
     handleRef.current?.takeOff()
     soundRef.current?.start()
     soundRef.current?.play('takeOff')
@@ -161,17 +194,15 @@ function ConsoleRoom({
           onHover: setHovered,
           onSelect: (target) => {
             if (target === 'lever') takeOff()
-            else if (isZone(target)) select(target)
-            else {
-              const prop = PROPS[target]
-              soundRef.current?.start()
-              soundRef.current?.play(target)
-              // Let the arcade's jingle play before leaving the room.
-              if (prop.link) {
-                const link = prop.link
-                setTimeout(() => navigate(link), 450)
-              } else setToast(prop.caption)
-            }
+            else if (target === 'exit') {
+              // The way out only works once the doors are open.
+              if (selectedRef.current === 'doors') exitToMenu()
+              else select('doors')
+            } else if (target === 'arcadeStart') {
+              // Start only works once the arcade is zoomed in.
+              if (selectedRef.current === 'arcade') pressStart()
+              else select('arcade')
+            } else select(target)
           },
         })
         handleRef.current = handle
@@ -186,9 +217,10 @@ function ConsoleRoom({
       handle?.stop()
       handleRef.current = null
     }
-  }, [onFail, select, takeOff, navigate])
+  }, [onFail, select, takeOff, pressStart, exitToMenu])
 
-  // Shift the 3D view so the zone stays visible beside (or above) the panel.
+  // Shift the 3D view so the zoomed-in spot stays visible beside (or above)
+  // the panel.
   useLayoutEffect(() => {
     const panel = panelRef.current
     const handle = handleRef.current
@@ -239,22 +271,36 @@ function ConsoleRoom({
     }px)`
   }
 
-  const index = selected ? ZONES.findIndex((z) => z.id === selected) : -1
-  const zone = selected ? zoneById(selected) : null
-  const step = (by: number) =>
-    select(ZONES[(index + by + ZONES.length) % ZONES.length].id)
+  const info = selected ? spotInfo(selected) : null
+  const prop = selected && !isZone(selected) ? PROPS[selected] : null
 
+  const label = (spot: SpotId) => {
+    const { place, title } = spotInfo(spot)
+    return `${place}: ${title}`
+  }
   const hoverLabel =
     hovered === 'lever'
       ? 'The Take-off Lever: give it a pull'
-      : hovered && isZone(hovered)
-        ? `${zoneById(hovered).place}: ${zoneById(hovered).title}`
-        : hovered
-          ? PROPS[hovered].label
-          : null
+      : hovered === 'exit'
+        ? selected === 'doors'
+          ? 'Step outside: back to the main menu'
+          : label('doors')
+        : hovered === 'arcadeStart'
+          ? selected === 'arcade'
+            ? 'Start: play my games'
+            : label('arcade')
+          : hovered
+            ? label(hovered)
+            : null
 
   return (
-    <div ref={stageRef} className={styles.stage} onPointerMove={moveTip}>
+    <div
+      ref={stageRef}
+      className={styles.stage}
+      onPointerMove={moveTip}
+      // The first click anywhere lets the hum start.
+      onPointerDown={() => soundRef.current?.start()}
+    >
       <div ref={hostRef} className={styles.canvasHost} />
 
       {!ready && (
@@ -286,69 +332,17 @@ function ConsoleRoom({
         </button>
       </div>
 
-      {!entered && (
-        <section className={styles.intro} aria-labelledby="intro-title">
-          <div className={styles.introHead}>
-            <img src={timeLordLogo} alt="" className={styles.introLogo} />
-            <div>
-              <p className={styles.kicker}>Behind the Curtain</p>
-              <h1 id="intro-title" className={styles.introName}>
-                Steven Haws
-              </h1>
-            </div>
-          </div>
-          <img src={profile} alt="Steven" className={styles.introPortrait} />
-          <p>
-            Come aboard. Each corner of this console room holds a piece of my
-            story: my career, education, toolkit, hobbies and family.
-          </p>
-          <p className={styles.hint}>
-            Drag to look around, scroll to zoom, and click anything with a
-            glowing circle over it. Other things around the room are worth a
-            click, too, and the big red lever on the console takes us off.
-          </p>
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={enter}
-            disabled={!ready}
-          >
-            Step inside
-          </button>
-        </section>
-      )}
-
-      {entered && (
-        <nav className={styles.dock} aria-label="Console room">
-          {ZONES.map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              aria-pressed={selected === z.id}
-              onClick={() => (selected === z.id ? close() : select(z.id))}
-            >
-              <span className={styles.dockTitle}>{z.title}</span>
-              <span className={styles.dockPlace}>{z.place}</span>
-            </button>
-          ))}
-          <button type="button" onClick={takeOff} className={styles.dockRotor}>
-            <span className={styles.dockTitle}>Take off</span>
-            <span className={styles.dockPlace}>The Lever</span>
-          </button>
-        </nav>
-      )}
-
-      {zone && (
+      {selected && info && (
         <aside
           ref={panelRef}
-          className={styles.panel}
-          aria-labelledby="zone-title"
-          key={zone.id}
+          className={`${styles.panel} ${prop ? styles.panelCompact : ''}`}
+          aria-labelledby="spot-title"
+          key={selected}
         >
           <header className={styles.panelHead}>
-            <p className={styles.kicker}>{zone.place}</p>
-            <h2 id="zone-title" ref={headingRef} tabIndex={-1}>
-              {zone.title}
+            <p className={styles.kicker}>{info.place}</p>
+            <h2 id="spot-title" ref={headingRef} tabIndex={-1}>
+              {info.title}
             </h2>
             <button
               type="button"
@@ -359,20 +353,40 @@ function ConsoleRoom({
               ×
             </button>
           </header>
-          <div className={styles.panelBody}>{zone.body}</div>
-          <footer className={styles.panelFoot}>
-            <button type="button" onClick={() => step(-1)}>
-              ← {ZONES[(index - 1 + ZONES.length) % ZONES.length].title}
-            </button>
-            <button type="button" onClick={() => step(1)}>
-              {ZONES[(index + 1) % ZONES.length].title} →
-            </button>
-          </footer>
+          <div className={styles.panelBody}>
+            {prop ? (
+              <>
+                <p>{prop.caption}</p>
+                {prop.link && (
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    onClick={pressStart}
+                  >
+                    Press Start
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {zoneById(selected as ZoneId).body}
+                {selected === 'doors' && (
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    onClick={exitToMenu}
+                  >
+                    Step outside to the main menu
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </aside>
       )}
 
       <p
-        className={`${styles.toast} ${zone ? styles.besidePanel : ''}`}
+        className={`${styles.toast} ${selected ? styles.besidePanel : ''}`}
         role="status"
         hidden={!toast}
       >
@@ -401,7 +415,7 @@ function TextVersion({
           className={styles.introLogo}
         />
         <div>
-          <p className={styles.kicker}>Behind the Curtain</p>
+          <p className={styles.kicker}>TARDIS</p>
           <h1 className={styles.introName}>Steven Haws</h1>
         </div>
         <img src={profile} alt="Steven" className={styles.textPortrait} />

@@ -13,10 +13,11 @@ import {
 import type { PropId } from '../content.tsx'
 import { faceCentre, mesh, polar, seeded, type Materials } from './kit.ts'
 import {
+  arcadeScreenTexture,
   marqueeTexture,
   pianoKeysTexture,
-  retroScreenTexture,
   sheetMusicTexture,
+  startLabelTexture,
   terminalTexture,
 } from './textures.ts'
 
@@ -78,16 +79,34 @@ function buildArcade(M: Materials, track: Track) {
       ),
     )
   })
+  // The Start button: once zoomed in, it opens the games page.
+  const startLabel = startLabelTexture()
+  track(startLabel)
+  const startMat = std({
+    map: startLabel,
+    emissive: 0xffffff,
+    emissiveMap: startLabel,
+    emissiveIntensity: 0.6,
+    roughness: 0.4,
+  })
+  const start = new Group()
+  start.userData.zone = 'arcadeStart'
+  start.position.set(-0.02, 0.03, 0.12)
+  start.add(mesh(new BoxGeometry(0.17, 0.025, 0.07), M.black, 0, 0.0125, 0))
+  const label = mesh(new PlaneGeometry(0.15, 0.056), startMat, 0, 0.026, 0)
+  label.rotation.x = -Math.PI / 2
+  start.add(label)
+  panel.add(start)
   g.add(panel)
 
-  const screenTex = retroScreenTexture()
+  const screenTex = arcadeScreenTexture()
   track(screenTex)
   const screen = mesh(
     new PlaneGeometry(0.56, 0.42),
     new MeshBasicMaterial({ map: screenTex }),
     0,
     1.38,
-    0.105,
+    0.15,
   )
   screen.rotation.x = -0.18
   g.add(screen)
@@ -104,7 +123,7 @@ function buildArcade(M: Materials, track: Track) {
       -0.02,
     ),
   )
-  return g
+  return { group: g, startMat }
 }
 
 function buildBalloons(M: Materials) {
@@ -451,10 +470,11 @@ function buildPiano(M: Materials, track: Track) {
 
 export function buildProps(M: Materials, track: Track) {
   const g = new Group()
-  g.add(buildArcade(M, track))
+  const arcade = buildArcade(M, track)
+  g.add(arcade.group)
   g.add(buildBalloons(M))
   g.add(buildCheeseCave(M))
   g.add(buildWorkbench(M, track))
   g.add(buildPiano(M, track))
-  return g
+  return { group: g, arcadeStart: arcade.startMat }
 }
