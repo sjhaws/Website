@@ -6,10 +6,11 @@ import {
   useState,
   type PointerEvent,
 } from 'react'
+import { useNavigate } from 'react-router'
 import timeLordLogo from './assets/gal1.png'
 import profile from './assets/profile.jpg'
 import tardisPhoto from './assets/superb-tardis-interior.jpg'
-import { ZONES, zoneById, type ZoneId } from './content.tsx'
+import { PROPS, ZONES, isZone, zoneById, type ZoneId } from './content.tsx'
 import type { SceneTarget, TardisHandle } from './tardis/scene.ts'
 import styles from './About.module.css'
 
@@ -60,6 +61,7 @@ function ConsoleRoom({
   const [selected, setSelected] = useState<ZoneId | null>(null)
   const [hovered, setHovered] = useState<SceneTarget | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   const select = useCallback((zone: ZoneId) => {
     setEntered(true)
@@ -114,8 +116,15 @@ function ConsoleRoom({
         handle = startTardis(host, {
           reducedMotion,
           onHover: setHovered,
-          onSelect: (target) =>
-            target === 'rotor' ? takeOff() : select(target),
+          onSelect: (target) => {
+            if (target === 'rotor') takeOff()
+            else if (isZone(target)) select(target)
+            else {
+              const prop = PROPS[target]
+              if (prop.link) navigate(prop.link)
+              else setToast(prop.caption)
+            }
+          },
         })
         handleRef.current = handle
         setReady(true)
@@ -129,7 +138,7 @@ function ConsoleRoom({
       handle?.stop()
       handleRef.current = null
     }
-  }, [onFail, select, takeOff])
+  }, [onFail, select, takeOff, navigate])
 
   // Shift the 3D view so the zone stays visible beside (or above) the panel.
   useLayoutEffect(() => {
@@ -190,9 +199,11 @@ function ConsoleRoom({
   const hoverLabel =
     hovered === 'rotor'
       ? 'The Time Rotor: give it a go'
-      : hovered
+      : hovered && isZone(hovered)
         ? `${zoneById(hovered).place}: ${zoneById(hovered).title}`
-        : null
+        : hovered
+          ? PROPS[hovered].label
+          : null
 
   return (
     <div ref={stageRef} className={styles.stage} onPointerMove={moveTip}>
@@ -235,7 +246,8 @@ function ConsoleRoom({
           </p>
           <p className={styles.hint}>
             Drag to look around, scroll to zoom, and click anything with a
-            glowing circle over it.
+            glowing circle over it. Other things around the room are worth a
+            click, too.
           </p>
           <button
             type="button"

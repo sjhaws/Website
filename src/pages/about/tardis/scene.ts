@@ -48,7 +48,23 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import couplePhoto from '../assets/profile.jpg'
-import type { ZoneId } from '../content.tsx'
+import {
+  DECK_TOP,
+  GALLERY_Y,
+  PLATFORM_Y,
+  ROOM_R,
+  WALL_H,
+  decor,
+  deg,
+  faceCentre,
+  makeMaterials,
+  mesh,
+  polar,
+  seeded,
+  type Materials,
+} from './kit.ts'
+import type { PropId, ZoneId } from '../content.tsx'
+import { buildProps } from './props.ts'
 import {
   beaconTexture,
   chalkboardTexture,
@@ -66,9 +82,10 @@ import {
 // The console room, built from plain geometry. Angles are in degrees around
 // the room: 0° is the doors, and the room is laid out clockwise from above:
 //   0° doors · 90° armchair corner · 135° sideboard · 180° library (gallery)
-//   225° stairs · 270° chalkboard · 315° coat stand
+//   225° stairs · 270° chalkboard · 300° coat stand
+// Personality props fill the gaps; see props.ts.
 
-export type SceneTarget = ZoneId | 'rotor'
+export type SceneTarget = ZoneId | PropId | 'rotor'
 export type View = ZoneId | 'overview' | 'intro'
 
 export type TardisOptions = {
@@ -85,94 +102,8 @@ export type TardisHandle = {
   stop: () => void
 }
 
-const ROOM_R = 12
-const WALL_H = 7
-const GALLERY_Y = 4.2
-const PLATFORM_Y = 0.5
-const DECK_TOP = 1.78
-
-const deg = MathUtils.degToRad
-
-function polar(r: number, thetaDeg: number, y: number) {
-  const t = deg(thetaDeg)
-  return new Vector3(r * Math.sin(t), y, r * Math.cos(t))
-}
-
-/** Turn an object at angle θ so its local +z faces the middle of the room. */
-function faceCentre(obj: Object3D, thetaDeg: number) {
-  obj.rotation.y = deg(thetaDeg) + Math.PI
-}
-
-function seeded(seed: number) {
-  let s = seed >>> 0
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0
-    let t = s
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function mesh(
-  geometry: BufferGeometry,
-  material: Material | Material[],
-  x = 0,
-  y = 0,
-  z = 0,
-) {
-  const m = new Mesh(geometry, material)
-  m.position.set(x, y, z)
-  return m
-}
-
-/** Decorations that should never block a click on what is behind them. */
-function decor<T extends Object3D>(obj: T): T {
-  obj.userData.decor = true
-  obj.raycast = () => {}
-  return obj
-}
-
 const ease = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
-
-function makeMaterials() {
-  const std = (params: ConstructorParameters<typeof MeshStandardMaterial>[0]) =>
-    new MeshStandardMaterial(params)
-  return {
-    copper: std({ color: 0xb87333, metalness: 0.85, roughness: 0.32 }),
-    brass: std({ color: 0xc9a25a, metalness: 0.9, roughness: 0.3 }),
-    darkMetal: std({ color: 0x2c2724, metalness: 0.75, roughness: 0.5 }),
-    steel: std({ color: 0xa0a4aa, metalness: 0.9, roughness: 0.28 }),
-    wood: std({ color: 0x6b4428, metalness: 0.05, roughness: 0.65 }),
-    darkWood: std({ color: 0x3b2516, metalness: 0.05, roughness: 0.7 }),
-    leather: std({ color: 0x6a2a1c, metalness: 0.1, roughness: 0.55 }),
-    black: std({ color: 0x111111, metalness: 0.3, roughness: 0.6 }),
-    doorBlue: std({ color: 0x10264a, metalness: 0.1, roughness: 0.6 }),
-    amberGlow: std({
-      color: 0x2a1300,
-      emissive: 0xff9a3c,
-      emissiveIntensity: 2,
-    }),
-    warmGlow: std({
-      color: 0x222222,
-      emissive: 0xffd9a0,
-      emissiveIntensity: 1.5,
-    }),
-    coolGlow: std({
-      color: 0x111111,
-      emissive: 0xcfe6ff,
-      emissiveIntensity: 3,
-    }),
-    lampShade: std({
-      color: 0xf3d9a8,
-      emissive: 0xffb860,
-      emissiveIntensity: 1.6,
-      side: DoubleSide,
-    }),
-  }
-}
-type Materials = ReturnType<typeof makeMaterials>
 
 // ---------------------------------------------------------------- the room
 
@@ -454,8 +385,8 @@ function buildPlatform(M: Materials) {
 
 function buildCoatStand(M: Materials) {
   const g = new Group()
-  g.position.copy(polar(9.3, 315, 0))
-  faceCentre(g, 315)
+  g.position.copy(polar(9.3, 300, 0))
+  faceCentre(g, 300)
   g.add(mesh(new CylinderGeometry(0.03, 0.03, 1.9, 8), M.darkWood, 0, 0.95, 0))
   g.add(
     mesh(new CylinderGeometry(0.25, 0.28, 0.04, 16), M.darkWood, 0, 0.02, 0),
@@ -1345,6 +1276,7 @@ export function startTardis(
   scene.add(buildChalkboard(M, track))
   scene.add(buildHobbies(M, track))
   scene.add(buildFamily(M, track))
+  scene.add(buildProps(M, track))
 
   // Lights.
   scene.add(new HemisphereLight(0xffd9a8, 0x2a1a10, 0.55))
@@ -1376,6 +1308,13 @@ export function startTardis(
   const chalkLight = new PointLight(0xffd2a0, 4, 6, 1.2)
   chalkLight.position.copy(polar(7, 270, 3.2))
   scene.add(chalkLight)
+  // Under the gallery (cheese cave and workbench), and by the piano.
+  const underLight = new PointLight(0xffc98a, 5, 7, 1.2)
+  underLight.position.copy(polar(9.6, 180, 2.6))
+  scene.add(underLight)
+  const pianoLight = new PointLight(0xffc98a, 2, 5, 1.2)
+  pianoLight.position.copy(polar(8.4, 330, 2.8))
+  scene.add(pianoLight)
 
   // Halos.
   const glow = glowTexture()

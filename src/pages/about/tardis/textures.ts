@@ -419,3 +419,117 @@ export function retroScreenTexture() {
   cell(19, 9, '#fbd000')
   return toTexture(el)
 }
+
+/** The Linux box's monitor: a terminal. */
+export function terminalTexture() {
+  const W = 512
+  const H = 320
+  const { el, ctx } = canvas(W, H)
+  ctx.fillStyle = '#0a0f0a'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#5cff7a'
+  ctx.font = '20px "Courier New", monospace'
+  const lines = [
+    'steven@tardis:~$ uptime',
+    ' 21:14  up 903 years,  1 user',
+    'steven@tardis:~$ sudo apt upgrade',
+    'Reading package lists... Done',
+    '0 upgraded, 0 newly installed.',
+    'steven@tardis:~$ ./print rotor.gcode',
+    'Printing... 42%',
+    'steven@tardis:~$ █',
+  ]
+  lines.forEach((t, i) => ctx.fillText(t, 18, 36 + i * 36))
+  return toTexture(el)
+}
+
+/** The arcade's lit marquee, in the site's own pixel font. */
+export function marqueeTexture() {
+  const W = 512
+  const H = 128
+  const { el, ctx } = canvas(W, H)
+  const draw = () => {
+    const grad = ctx.createLinearGradient(0, 0, 0, H)
+    grad.addColorStop(0, '#16083a')
+    grad.addColorStop(1, '#3b0f5c')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, W, H)
+    ctx.font = '44px "Press Start 2P", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#43b047'
+    ctx.fillText('HAWSFUN', W / 2 + 4, H / 2 + 4)
+    ctx.fillStyle = '#fbd000'
+    ctx.fillText('HAWSFUN', W / 2, H / 2)
+  }
+  draw()
+  const texture = toTexture(el)
+  // The font may still be loading; redraw once it is ready.
+  document.fonts
+    ?.load('44px "Press Start 2P"')
+    .then(() => {
+      draw()
+      texture.needsUpdate = true
+    })
+    .catch(() => {})
+  return texture
+}
+
+/** A piano keyboard, seen from above: 4 octaves. */
+export function pianoKeysTexture() {
+  const whites = 28
+  const W = whites * 24
+  const H = 96
+  const { el, ctx } = canvas(W, H)
+  ctx.fillStyle = '#f4f1e8'
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = '#8a8579'
+  ctx.lineWidth = 2
+  for (let i = 1; i < whites; i++) {
+    ctx.beginPath()
+    ctx.moveTo(i * 24, 0)
+    ctx.lineTo(i * 24, H)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#141414'
+  for (let i = 0; i < whites; i++) {
+    // Black keys follow C D (E) F G A (B).
+    if ([0, 1, 3, 4, 5].includes(i % 7))
+      ctx.fillRect(i * 24 + 16, 0, 15, H * 0.6)
+  }
+  return toTexture(el)
+}
+
+/** Handwritten sheet music on the piano's music rest. */
+export function sheetMusicTexture() {
+  const W = 256
+  const H = 192
+  const { el, ctx } = canvas(W, H)
+  ctx.fillStyle = '#f3ecd8'
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = '#3a3226'
+  ctx.fillStyle = '#3a3226'
+  ctx.lineWidth = 1.2
+  let s = 5
+  const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280
+  for (let staff = 0; staff < 4; staff++) {
+    const top = 22 + staff * 42
+    for (let l = 0; l < 5; l++) {
+      ctx.beginPath()
+      ctx.moveTo(12, top + l * 5)
+      ctx.lineTo(W - 12, top + l * 5)
+      ctx.stroke()
+    }
+    for (let x = 30; x < W - 20; x += 16 + rand() * 8) {
+      const y = top + Math.round(rand() * 8) * 2.5
+      ctx.beginPath()
+      ctx.ellipse(x, y, 3.2, 2.4, -0.4, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(x + 3, y)
+      ctx.lineTo(x + 3, y - 14)
+      ctx.stroke()
+    }
+  }
+  return toTexture(el)
+}
