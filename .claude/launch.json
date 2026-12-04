@@ -26,6 +26,12 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "drhm",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": ["-c", "cd /home/steven/Downloads/drhm-site && exec /home/steven/.local/bin/node node_modules/astro/bin/astro.mjs dev --port 5181"],
+      "port": 5181
     }
   ]
 }

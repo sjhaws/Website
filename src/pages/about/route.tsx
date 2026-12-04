@@ -1,190 +1,353 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
-import cheese from './assets/cheese.png'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react'
 import timeLordLogo from './assets/gal1.png'
 import profile from './assets/profile.jpg'
-import racquetball from './assets/RaCquetball.jpg'
-import recumbent from './assets/recumbent.png'
-import tardis from './assets/superb-tardis-interior.jpg'
-import uofuLogo from './assets/UofUlogo.png'
-import usuLogo from './assets/USUlogo.png'
+import tardisPhoto from './assets/superb-tardis-interior.jpg'
+import { ZONES, zoneById, type ZoneId } from './content.tsx'
+import type { SceneTarget, TardisHandle } from './tardis/scene.ts'
 import styles from './About.module.css'
 
-const SECTIONS = [
-  { id: 'education', label: 'Education and Work' },
-  { id: 'hobbies', label: 'Hobbies' },
-  { id: 'family', label: 'Family' },
-  { id: 'contact', label: 'Contact' },
-] as const
-
-type SectionId = (typeof SECTIONS)[number]['id']
+// Behind the Curtain: a 3D console room. Each area of the room holds one part
+// of the About page (see content.tsx). A text version covers browsers without
+// WebGL and anyone who would rather read.
 
 export function Component() {
-  const [selected, setSelected] = useState<SectionId>('education')
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-
-  // Arrow keys move between tabs, per the ARIA tabs pattern.
-  function onTabKeyDown(event: KeyboardEvent, index: number) {
-    const step =
-      event.key === 'ArrowDown' || event.key === 'ArrowRight'
-        ? 1
-        : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-          ? -1
-          : 0
-    if (!step) return
-    event.preventDefault()
-    const next = (index + step + SECTIONS.length) % SECTIONS.length
-    setSelected(SECTIONS[next].id)
-    tabRefs.current[next]?.focus()
-  }
+  const [textOnly, setTextOnly] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const onFail = useCallback(() => setFailed(true), [])
 
   return (
-    <div className={styles.page} style={{ backgroundImage: `url(${tardis})` }}>
+    <>
       <title>Behind the Curtain · HawsFun</title>
-      <div className={styles.profile}>
+      {textOnly || failed ? (
+        <TextVersion
+          notice={
+            failed
+              ? 'The 3D console room could not start in this browser, so here is the text version.'
+              : null
+          }
+          onBack={failed ? null : () => setTextOnly(false)}
+        />
+      ) : (
+        <ConsoleRoom onTextOnly={() => setTextOnly(true)} onFail={onFail} />
+      )}
+    </>
+  )
+}
+
+const NARROW = '(max-width: 760px)'
+
+function ConsoleRoom({
+  onTextOnly,
+  onFail,
+}: {
+  onTextOnly: () => void
+  onFail: () => void
+}) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  const handleRef = useRef<TardisHandle | null>(null)
+  const [ready, setReady] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const [selected, setSelected] = useState<ZoneId | null>(null)
+  const [hovered, setHovered] = useState<SceneTarget | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const select = useCallback((zone: ZoneId) => {
+    setEntered(true)
+    setSelected(zone)
+    handleRef.current?.focus(zone)
+  }, [])
+
+  const close = useCallback(() => {
+    setSelected(null)
+    handleRef.current?.focus('overview')
+  }, [])
+
+  const enter = () => {
+    setEntered(true)
+    handleRef.current?.focus('overview')
+  }
+
+  const takeOff = useCallback(() => {
+    setEntered(true)
+    handleRef.current?.takeOff()
+    setToast(
+      'Dematerialising… and we have landed! It looks a lot like the same room.',
+    )
+  }, [])
+
+  // Fill the window below the site header, however tall the header wraps.
+  const stageRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    const fit = () => {
+      const top = stage.getBoundingClientRect().top + window.scrollY
+      stage.style.setProperty('--stage-top', `${top}px`)
+    }
+    // The header grows when its pixel font loads or its links wrap.
+    const observer = new ResizeObserver(fit)
+    observer.observe(document.body)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    let cancelled = false
+    let handle: TardisHandle | null = null
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    import('./tardis/scene.ts')
+      .then(({ startTardis }) => {
+        if (cancelled) return
+        handle = startTardis(host, {
+          reducedMotion,
+          onHover: setHovered,
+          onSelect: (target) =>
+            target === 'rotor' ? takeOff() : select(target),
+        })
+        handleRef.current = handle
+        setReady(true)
+      })
+      .catch((error: unknown) => {
+        console.error(error)
+        if (!cancelled) onFail()
+      })
+    return () => {
+      cancelled = true
+      handle?.stop()
+      handleRef.current = null
+    }
+  }, [onFail, select, takeOff])
+
+  // Shift the 3D view so the zone stays visible beside (or above) the panel.
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const handle = handleRef.current
+    if (!handle) return
+    if (!selected || !panel) {
+      handle.setInset(0, 0)
+      return
+    }
+    const update = () => {
+      const narrow = window.matchMedia(NARROW).matches
+      handle.setInset(
+        narrow ? 0 : panel.offsetWidth + 24,
+        narrow ? panel.offsetHeight : 0,
+      )
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [selected, ready])
+
+  useEffect(() => {
+    if (selected) headingRef.current?.focus()
+  }, [selected])
+
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected, close])
+
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), 6000)
+    return () => clearTimeout(id)
+  }, [toast])
+
+  const moveTip = (event: PointerEvent) => {
+    const tip = tipRef.current
+    const host = hostRef.current
+    if (!tip || !host) return
+    const rect = host.getBoundingClientRect()
+    tip.style.transform = `translate(${event.clientX - rect.left + 16}px, ${
+      event.clientY - rect.top + 18
+    }px)`
+  }
+
+  const index = selected ? ZONES.findIndex((z) => z.id === selected) : -1
+  const zone = selected ? zoneById(selected) : null
+  const step = (by: number) =>
+    select(ZONES[(index + by + ZONES.length) % ZONES.length].id)
+
+  const hoverLabel =
+    hovered === 'rotor'
+      ? 'The Time Rotor: give it a go'
+      : hovered
+        ? `${zoneById(hovered).place}: ${zoneById(hovered).title}`
+        : null
+
+  return (
+    <div ref={stageRef} className={styles.stage} onPointerMove={moveTip}>
+      <div ref={hostRef} className={styles.canvasHost} />
+
+      {!ready && (
+        <p className={styles.loading} role="status">
+          Warming up the time rotor…
+        </p>
+      )}
+
+      <div
+        ref={tipRef}
+        className={styles.tip}
+        hidden={!hoverLabel}
+        aria-hidden="true"
+      >
+        {hoverLabel}
+      </div>
+
+      <button type="button" className={styles.textToggle} onClick={onTextOnly}>
+        Text version
+      </button>
+
+      {!entered && (
+        <section className={styles.intro} aria-labelledby="intro-title">
+          <div className={styles.introHead}>
+            <img src={timeLordLogo} alt="" className={styles.introLogo} />
+            <div>
+              <p className={styles.kicker}>Behind the Curtain</p>
+              <h1 id="intro-title" className={styles.introName}>
+                Steven Haws
+              </h1>
+            </div>
+          </div>
+          <img src={profile} alt="Steven" className={styles.introPortrait} />
+          <p>
+            Come aboard. Each corner of this console room holds a piece of my
+            story: my career, education, toolkit, hobbies and family.
+          </p>
+          <p className={styles.hint}>
+            Drag to look around, scroll to zoom, and click anything with a
+            glowing circle over it.
+          </p>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={enter}
+            disabled={!ready}
+          >
+            Step inside
+          </button>
+        </section>
+      )}
+
+      {entered && (
+        <nav className={styles.dock} aria-label="Console room">
+          {ZONES.map((z) => (
+            <button
+              key={z.id}
+              type="button"
+              aria-pressed={selected === z.id}
+              onClick={() => (selected === z.id ? close() : select(z.id))}
+            >
+              <span className={styles.dockTitle}>{z.title}</span>
+              <span className={styles.dockPlace}>{z.place}</span>
+            </button>
+          ))}
+          <button type="button" onClick={takeOff} className={styles.dockRotor}>
+            <span className={styles.dockTitle}>Take off</span>
+            <span className={styles.dockPlace}>The Time Rotor</span>
+          </button>
+        </nav>
+      )}
+
+      {zone && (
+        <aside
+          ref={panelRef}
+          className={styles.panel}
+          aria-labelledby="zone-title"
+          key={zone.id}
+        >
+          <header className={styles.panelHead}>
+            <p className={styles.kicker}>{zone.place}</p>
+            <h2 id="zone-title" ref={headingRef} tabIndex={-1}>
+              {zone.title}
+            </h2>
+            <button
+              type="button"
+              className={styles.close}
+              onClick={close}
+              aria-label="Back to the console room"
+            >
+              ×
+            </button>
+          </header>
+          <div className={styles.panelBody}>{zone.body}</div>
+          <footer className={styles.panelFoot}>
+            <button type="button" onClick={() => step(-1)}>
+              ← {ZONES[(index - 1 + ZONES.length) % ZONES.length].title}
+            </button>
+            <button type="button" onClick={() => step(1)}>
+              {ZONES[(index + 1) % ZONES.length].title} →
+            </button>
+          </footer>
+        </aside>
+      )}
+
+      <p className={styles.toast} role="status" hidden={!toast}>
+        {toast}
+      </p>
+    </div>
+  )
+}
+
+function TextVersion({
+  notice,
+  onBack,
+}: {
+  notice: string | null
+  onBack: (() => void) | null
+}) {
+  return (
+    <div
+      className={styles.textPage}
+      style={{ backgroundImage: `url(${tardisPhoto})` }}
+    >
+      <header className={styles.textHead}>
         <img
           src={timeLordLogo}
           alt="Time Lord Logo"
-          className={styles.timeLordLogo}
+          className={styles.introLogo}
         />
-        <h1 className={styles.name}>Steven Haws</h1>
-        <img src={profile} alt="Steven picture" className={styles.portrait} />
-        <div
-          role="tablist"
-          aria-label="About me"
-          aria-orientation="vertical"
-          className={styles.tabs}
-        >
-          {SECTIONS.map((section, index) => (
-            <button
-              key={section.id}
-              ref={(el) => {
-                tabRefs.current[index] = el
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${section.id}`}
-              aria-selected={selected === section.id}
-              aria-controls={`panel-${section.id}`}
-              tabIndex={selected === section.id ? 0 : -1}
-              className={styles.tab}
-              onClick={() => setSelected(section.id)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-            >
-              {section.label}
-            </button>
-          ))}
+        <div>
+          <p className={styles.kicker}>Behind the Curtain</p>
+          <h1 className={styles.introName}>Steven Haws</h1>
         </div>
-      </div>
-
-      <section
-        role="tabpanel"
-        id={`panel-${selected}`}
-        aria-labelledby={`tab-${selected}`}
-        className={styles.panel}
-      >
-        {selected === 'education' && (
-          <>
-            <h2>Education and Work</h2>
-            <hr />
-            <div className={styles.logos}>
-              <img
-                src={usuLogo}
-                alt="Utah State University Logo"
-                className={styles.usu}
-              />
-              <img
-                src={uofuLogo}
-                alt="University of Utah Logo"
-                className={styles.uofu}
-              />
-            </div>
-            <p>
-              I graduated from Utah State University with a Business Management
-              Degree focusing on Human Resources.
-            </p>
-            <p>
-              For the first 4 years of my career, I worked in HR starting as an
-              Assistant and working my way up to Generalist and Consultant. I
-              then joined the IT department to help build a new HRIS system in
-              house, got trained as a developer and system administrator, and
-              worked on the project for 3 years.
-            </p>
-            <p>
-              After that project ended, I worked as the IT Manager for a growing
-              manufacturing company, at which point the company was purchased by
-              a PE group and I moved to my next position as a Senior IT Manager
-              for a Financial Services company. During that time I got my MSIS
-              degree from the University of Utah to keep learning and growing my
-              skills.
-            </p>
-            <p>
-              After 4 years, they were purchased by a larger company and I was
-              moved to a new position as the IT Project Manager working with
-              NetSuite, Workday, and our Active Directory (hybrid).
-            </p>
-          </>
+        <img src={profile} alt="Steven" className={styles.textPortrait} />
+        {onBack && (
+          <button type="button" className={styles.primary} onClick={onBack}>
+            Back to the console room
+          </button>
         )}
-        {selected === 'hobbies' && (
-          <>
-            <h2>Hobbies</h2>
-            <hr />
-            <div className={styles.hobbyImages}>
-              <img
-                src={recumbent}
-                alt="Recumbent tricycle logo"
-                className={styles.recumbent}
-              />
-              <img src={cheese} alt="cheese wedge" className={styles.cheese} />
-            </div>
-            <p>
-              My friends and family know me best for my eclectic hobbies, and
-              above are two of the most unique. I enjoy riding my recumbent
-              trike and making artisanal cheeses.
-            </p>
-            <p>
-              Some of my other hobbies include tinkering with my Linux box,
-              working on an augmented reality app for a company called Aryzon,
-              playing retro video games, water fights, and racquetball.
-            </p>
-            <img
-              src={racquetball}
-              alt="Utah State University Racquetball Team Logo"
-              className={styles.racquetball}
-            />
-          </>
-        )}
-        {selected === 'family' && (
-          <>
-            <h2>Family</h2>
-            <hr />
-            <p>
-              A few years after graduating from Utah State University, I ran
-              into one of my friends from college. Unknown to her, I had wanted
-              to date her in college but didn't have the courage to ask her out.
-              After a few months of catching up, we started dating and were
-              quickly married.
-            </p>
-            <p>
-              We now have four more members of our family, all of whom get their
-              stubbornness from their father and kindness from their mother.
-            </p>
-          </>
-        )}
-        {selected === 'contact' && (
-          <>
-            <h2>Contact</h2>
-            <hr />
-            <p>
-              I am always happy to connect with others, whether it be for work,
-              networking, or just to chat about shared interests.
-            </p>
-            <p>
-              Feel free to connect with me on LinkedIn:{' '}
-              <a href="https://www.linkedin.com/in/steven-haws/">My LinkedIn</a>
-            </p>
-          </>
-        )}
-      </section>
+      </header>
+      {notice && <p className={styles.notice}>{notice}</p>}
+      {ZONES.map((zone) => (
+        <section
+          key={zone.id}
+          className={styles.textSection}
+          aria-labelledby={`text-${zone.id}`}
+        >
+          <h2 id={`text-${zone.id}`}>{zone.title}</h2>
+          {zone.body}
+        </section>
+      ))}
     </div>
   )
 }
