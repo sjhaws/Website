@@ -7,11 +7,17 @@ import {
   type PointerEvent,
 } from 'react'
 import { useNavigate } from 'react-router'
+import { useStoredState } from '../../lib/useStoredState.ts'
 import timeLordLogo from './assets/gal1.png'
 import profile from './assets/profile.jpg'
 import tardisPhoto from './assets/superb-tardis-interior.jpg'
 import { PROPS, ZONES, isZone, zoneById, type ZoneId } from './content.tsx'
 import type { SceneTarget, TardisHandle } from './tardis/scene.ts'
+import {
+  TAKE_OFF_SECONDS,
+  createRoomSound,
+  type RoomSound,
+} from './tardis/sound.ts'
 import styles from './About.module.css'
 
 // Behind the Curtain: a 3D console room. Each area of the room holds one part
@@ -63,25 +69,62 @@ function ConsoleRoom({
   const [toast, setToast] = useState<string | null>(null)
   const navigate = useNavigate()
 
+  // Sound is on unless the visitor turned it off on an earlier visit. It can
+  // only start after a click, so the hum begins with "Step inside".
+  const [muted, setMuted] = useStoredState(
+    'hawsfun.tardis.muted',
+    false,
+    (value): value is boolean => typeof value === 'boolean',
+  )
+  const soundRef = useRef<RoomSound | null>(null)
+  const mutedRef = useRef(muted)
+  useEffect(() => {
+    const sound = createRoomSound(mutedRef.current)
+    soundRef.current = sound
+    return () => {
+      sound.dispose()
+      soundRef.current = null
+    }
+  }, [])
+  useEffect(() => {
+    mutedRef.current = muted
+    soundRef.current?.setMuted(muted)
+  }, [muted])
+  const toggleSound = () => {
+    soundRef.current?.start()
+    setMuted(!muted)
+  }
+
   const select = useCallback((zone: ZoneId) => {
     setEntered(true)
     setSelected(zone)
     handleRef.current?.focus(zone)
+    soundRef.current?.start()
+    soundRef.current?.play(zone === 'doors' ? 'doors' : 'select')
   }, [])
 
   const close = useCallback(() => {
     setSelected(null)
     handleRef.current?.focus('overview')
+    soundRef.current?.play('close')
   }, [])
 
   const enter = () => {
     setEntered(true)
     handleRef.current?.focus('overview')
+    soundRef.current?.start()
   }
 
+  // Pulling the lever: once per take-off.
+  const flyingUntil = useRef(0)
   const takeOff = useCallback(() => {
+    const now = performance.now()
+    if (now < flyingUntil.current) return
+    flyingUntil.current = now + TAKE_OFF_SECONDS * 1000
     setEntered(true)
     handleRef.current?.takeOff()
+    soundRef.current?.start()
+    soundRef.current?.play('takeOff')
     setToast(
       'Dematerialising… and we have landed! It looks a lot like the same room.',
     )
@@ -117,12 +160,17 @@ function ConsoleRoom({
           reducedMotion,
           onHover: setHovered,
           onSelect: (target) => {
-            if (target === 'rotor') takeOff()
+            if (target === 'lever') takeOff()
             else if (isZone(target)) select(target)
             else {
               const prop = PROPS[target]
-              if (prop.link) navigate(prop.link)
-              else setToast(prop.caption)
+              soundRef.current?.start()
+              soundRef.current?.play(target)
+              // Let the arcade's jingle play before leaving the room.
+              if (prop.link) {
+                const link = prop.link
+                setTimeout(() => navigate(link), 450)
+              } else setToast(prop.caption)
             }
           },
         })
@@ -197,8 +245,8 @@ function ConsoleRoom({
     select(ZONES[(index + by + ZONES.length) % ZONES.length].id)
 
   const hoverLabel =
-    hovered === 'rotor'
-      ? 'The Time Rotor: give it a go'
+    hovered === 'lever'
+      ? 'The Take-off Lever: give it a pull'
       : hovered && isZone(hovered)
         ? `${zoneById(hovered).place}: ${zoneById(hovered).title}`
         : hovered
@@ -224,9 +272,19 @@ function ConsoleRoom({
         {hoverLabel}
       </div>
 
-      <button type="button" className={styles.textToggle} onClick={onTextOnly}>
-        Text version
-      </button>
+      <div className={styles.topButtons}>
+        <button
+          type="button"
+          aria-pressed={!muted}
+          onClick={toggleSound}
+          title={muted ? 'Turn sound on' : 'Turn sound off'}
+        >
+          {muted ? '🔇 Sound off' : '🔊 Sound on'}
+        </button>
+        <button type="button" onClick={onTextOnly}>
+          Text version
+        </button>
+      </div>
 
       {!entered && (
         <section className={styles.intro} aria-labelledby="intro-title">
@@ -247,7 +305,7 @@ function ConsoleRoom({
           <p className={styles.hint}>
             Drag to look around, scroll to zoom, and click anything with a
             glowing circle over it. Other things around the room are worth a
-            click, too.
+            click, too, and the big red lever on the console takes us off.
           </p>
           <button
             type="button"
@@ -275,7 +333,7 @@ function ConsoleRoom({
           ))}
           <button type="button" onClick={takeOff} className={styles.dockRotor}>
             <span className={styles.dockTitle}>Take off</span>
-            <span className={styles.dockPlace}>The Time Rotor</span>
+            <span className={styles.dockPlace}>The Lever</span>
           </button>
         </nav>
       )}
@@ -313,7 +371,11 @@ function ConsoleRoom({
         </aside>
       )}
 
-      <p className={styles.toast} role="status" hidden={!toast}>
+      <p
+        className={`${styles.toast} ${zone ? styles.besidePanel : ''}`}
+        role="status"
+        hidden={!toast}
+      >
         {toast}
       </p>
     </div>

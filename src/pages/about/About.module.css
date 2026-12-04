@@ -76,7 +76,7 @@
 }
 
 .primary,
-.textToggle,
+.topButtons button,
 .dock button,
 .panelFoot button,
 .close {
@@ -104,10 +104,15 @@
   cursor: wait;
 }
 
-.textToggle {
+.topButtons {
   position: absolute;
   top: 14px;
   right: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.topButtons button {
   padding: 6px 12px;
   border: 1px solid var(--edge);
   border-radius: 999px;
@@ -115,7 +120,7 @@
   font-size: 0.85rem;
 }
 
-.textToggle:hover {
+.topButtons button:hover {
   border-color: var(--amber);
 }
 
@@ -324,7 +329,7 @@
 
 .toast {
   position: absolute;
-  top: 16px;
+  top: 60px;
   left: 50%;
   transform: translateX(-50%);
   max-width: min(520px, calc(100% - 32px));
@@ -334,6 +339,14 @@
   border-radius: 10px;
   background: var(--glass);
   text-align: center;
+}
+
+/* With a panel open on a wide screen, centre the message beside it. */
+@media (min-width: 761px) {
+  .toast.besidePanel {
+    left: calc((100% - 480px) / 2);
+    max-width: min(520px, calc(100% - 520px));
+  }
 }
 
 /* ---------------------------------------------- content inside zones */
@@ -486,10 +499,6 @@
 
   .dock {
     bottom: 8px;
-  }
-
-  .toast {
-    top: 58px;
   }
 }
 

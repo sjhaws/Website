@@ -85,7 +85,7 @@ import {
 //   225° stairs · 270° chalkboard · 300° coat stand
 // Personality props fill the gaps; see props.ts.
 
-export type SceneTarget = ZoneId | PropId | 'rotor'
+export type SceneTarget = ZoneId | PropId | 'lever'
 export type View = ZoneId | 'overview' | 'intro'
 
 export type TardisOptions = {
@@ -425,6 +425,40 @@ function buildCoatStand(M: Materials) {
 
 // ------------------------------------------------------------- the console
 
+/** The big lever that sends the ship off. Pivot rotation.x: rest → pulled. */
+const LEVER_REST = -0.3
+const LEVER_PULLED = 0.8
+
+function buildTakeOffLever(M: Materials) {
+  const group = new Group()
+  group.userData.zone = 'lever' satisfies SceneTarget
+  group.position.set(0, 0, 0.06)
+  group.add(mesh(new BoxGeometry(0.3, 0.06, 0.26), M.darkMetal, 0, 0.03, 0))
+  group.add(mesh(new BoxGeometry(0.32, 0.014, 0.28), M.brass, 0, 0.005, 0))
+  group.add(
+    decor(mesh(new BoxGeometry(0.04, 0.062, 0.2), M.amberGlow, 0, 0.031, 0)),
+  )
+  const pivot = new Group()
+  pivot.position.set(0, 0.06, 0)
+  pivot.rotation.x = LEVER_REST
+  pivot.add(
+    mesh(new CylinderGeometry(0.022, 0.028, 0.42, 12), M.steel, 0, 0.21, 0),
+  )
+  const knobMat = new MeshStandardMaterial({
+    color: 0x7a0d08,
+    emissive: 0xff160a,
+    emissiveIntensity: 1.5,
+    metalness: 0.2,
+    roughness: 0.3,
+  })
+  pivot.add(mesh(new SphereGeometry(0.075, 20, 16), knobMat, 0, 0.44, 0))
+  const hinge = mesh(new CylinderGeometry(0.035, 0.035, 0.14, 12), M.brass)
+  hinge.rotation.z = Math.PI / 2
+  pivot.add(hinge)
+  group.add(pivot)
+  return { group, pivot, knobMat }
+}
+
 function buildConsole(M: Materials, track: (t: Texture) => void) {
   const g = new Group()
   g.userData.zone = 'console' satisfies SceneTarget
@@ -506,6 +540,7 @@ function buildConsole(M: Materials, track: (t: Texture) => void) {
         emissiveIntensity: 2.2,
       }),
   )
+  const takeOff = buildTakeOffLever(M)
   for (let i = 0; i < 6; i++) {
     const face = new Group()
     face.rotation.y = deg(i * 60 + 30)
@@ -514,11 +549,13 @@ function buildConsole(M: Materials, track: (t: Texture) => void) {
     panel.position.set(0, 1.48 + deckH / 2 + 0.01, apothem)
     panel.rotation.x = tilt
     face.add(panel)
-    // The scanner arm sits on panel 5 (facing the doors); keep it clear.
-    const count = i === 5 ? 6 : 12
+    // The scanner arm sits on panel 5 (facing the doors) and the take-off
+    // lever in the middle of panel 0; keep them clear.
+    const count = i === 5 || i === 0 ? 6 : 12
     for (let c = 0; c < count; c++) {
-      const x = (rand() - 0.5) * 0.75
+      let x = (rand() - 0.5) * 0.75
       const z = (rand() - 0.5) * 0.5
+      if (i === 0 && Math.abs(x) < 0.2) x += x < 0 ? -0.2 : 0.2
       const kind = rand()
       if (kind < 0.35) {
         const knob = mesh(knobGeo, M.brass, x, 0.025, z)
@@ -542,6 +579,7 @@ function buildConsole(M: Materials, track: (t: Texture) => void) {
         panel.add(lever)
       }
     }
+    if (i === 0) panel.add(takeOff.group)
     g.add(face)
   }
 
@@ -579,12 +617,13 @@ function buildConsole(M: Materials, track: (t: Texture) => void) {
   )
   arm.rotation.x = 0.6
   g.add(arm)
-  return g
+  return { group: g, lever: takeOff }
 }
 
 function buildRotor(M: Materials) {
   const g = new Group()
-  g.userData.zone = 'rotor' satisfies SceneTarget
+  // Clicking the rotor counts as clicking the console.
+  g.userData.zone = 'console' satisfies SceneTarget
   const bottom = DECK_TOP
   const top = 3.7
   const h = top - bottom
@@ -1267,7 +1306,9 @@ export function startTardis(
 
   const M = makeMaterials()
   scene.add(buildShell(M))
-  scene.add(buildConsole(M, track))
+  const consoleParts = buildConsole(M, track)
+  scene.add(consoleParts.group)
+  const lever = consoleParts.lever
   const rotor = buildRotor(M)
   scene.add(rotor.group)
   const doors = buildDoors(M, track)
@@ -1584,6 +1625,13 @@ export function startTardis(
     doorOpen +=
       (doorGoal - doorOpen) *
       Math.min(1, dt * (options.reducedMotion ? 20 : 2.5))
+    // The take-off lever: pulled at the start of take-off, back at the end.
+    const pulled = takeOff >= 0 && takeOff < TAKE_OFF_TIME - 0.6
+    const leverGoal = pulled ? LEVER_PULLED : LEVER_REST
+    lever.pivot.rotation.x +=
+      (leverGoal - lever.pivot.rotation.x) * Math.min(1, dt * 9)
+    lever.knobMat.emissiveIntensity =
+      hovered === 'lever' ? 3.5 : 1.8 + 0.8 * Math.sin(elapsed * 3) * motion
     doors.left.rotation.y = -doorOpen * deg(75)
     doors.right.rotation.y = doorOpen * deg(75)
 
