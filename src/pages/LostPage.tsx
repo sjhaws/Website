@@ -18,7 +18,9 @@ export function LostPage({
   return (
     <div className={styles.page}>
       <title>Lost · HawsFun</title>
-      <h1 className={styles.visuallyHidden}>Page not found</h1>
+      <h1 className={styles.visuallyHidden}>
+        {detail ? 'Something went wrong' : 'Page not found'}
+      </h1>
 
       <div className={styles.glade} aria-hidden="true">
         {SPARKLES.map(([left, top, delay], i) => (

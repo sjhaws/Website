@@ -26,6 +26,15 @@ const silent: RoomSound = {
   dispose() {},
 }
 
+// The tune line by line, as MIDI notes (G major), with bass notes under the
+// first and last notes of each line, and before the closing cadences.
+const OLD_HUNDREDTH: { melody: number[]; bass: Record<number, number> }[] = [
+  { melody: [67, 67, 66, 64, 62, 67, 69, 71], bass: { 0: 43, 7: 55 } },
+  { melody: [71, 71, 71, 69, 67, 72, 71, 69], bass: { 0: 55, 7: 50 } },
+  { melody: [67, 69, 71, 69, 67, 64, 66, 67], bass: { 0: 52, 6: 50, 7: 43 } },
+  { melody: [74, 71, 67, 69, 72, 71, 69, 67], bass: { 0: 55, 6: 50, 7: 43 } },
+]
+
 export function createRoomSound(initiallyMuted: boolean): RoomSound {
   if (typeof window === 'undefined' || !('AudioContext' in window)) {
     return silent
@@ -34,8 +43,10 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
   let ctx: AudioContext | null = null
   let master: GainNode
   let sfx: GainNode
-  // Where tone() and noise() send their sound: normally sfx, or the echo.
+  // Where the sound being scheduled goes: its own voice, or the echo.
   let out: AudioNode
+  // The last sound played, so the next one can cut it short.
+  let voice: GainNode | null = null
   let echo: AudioNode
   let humGain: GainNode
   let noiseBuffer: AudioBuffer
@@ -161,12 +172,26 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
 
   /** Plays what `play` schedules through the cave echo. */
   const withEcho = (play: () => void) => {
+    const dry = out
     out = echo
     try {
       play()
     } finally {
-      out = sfx
+      out = dry
     }
+  }
+
+  /** One piano note: a sine with a few fading harmonics. */
+  const pianoNote = (
+    audio: AudioContext,
+    freq: number,
+    t: number,
+    peak: number,
+    length: number,
+  ) => {
+    tone(audio, 'sine', freq, t, peak, 0.008, length)
+    tone(audio, 'sine', freq * 2, t, peak / 3, 0.008, length * 0.55)
+    tone(audio, 'sine', freq * 3, t, peak / 8, 0.008, length * 0.3)
   }
 
   /** A drop of water: a quick upward "plip". */
@@ -252,7 +277,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
         stutter.connect(depth).connect(grain.gain)
         const g = audio.createGain()
         envelope(g.gain, t + at, 0.35, 0.01, length)
-        src.connect(f).connect(grain).connect(g).connect(sfx)
+        src.connect(f).connect(grain).connect(g).connect(out)
         for (const node of [src, stutter]) {
           node.start(t + at)
           node.stop(t + at + length + 0.05)
@@ -305,7 +330,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
       noise(audio, t, 0.025, 'bandpass', 1500, 0.3)
       tone(audio, 'sine', 320, t, 0.12, 0.002, 0.05)
-      osc.connect(f).connect(g).connect(sfx)
+      osc.connect(f).connect(g).connect(out)
       for (const node of [osc, wobble]) {
         node.start(t)
         node.stop(t + 1.25)
@@ -334,7 +359,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       bodyGain.gain.exponentialRampToValueAtTime(0.22, start + 1)
       bodyGain.gain.setValueAtTime(0.22, end - 1.5)
       bodyGain.gain.exponentialRampToValueAtTime(0.0001, end)
-      body.connect(bodyFilter).connect(bodyGain).connect(sfx)
+      body.connect(bodyFilter).connect(bodyGain).connect(out)
 
       const roar = audio.createBufferSource()
       roar.buffer = noiseBuffer
@@ -353,7 +378,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       roarGain.gain.exponentialRampToValueAtTime(0.35, start + 0.8)
       roarGain.gain.setValueAtTime(0.35, end - 1.5)
       roarGain.gain.exponentialRampToValueAtTime(0.0001, end)
-      roar.connect(roarFilter).connect(roarGain).connect(sfx)
+      roar.connect(roarFilter).connect(roarGain).connect(out)
 
       const whine = audio.createOscillator()
       whine.type = 'triangle'
@@ -363,7 +388,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       whineGain.gain.setValueAtTime(0.0001, start)
       whineGain.gain.exponentialRampToValueAtTime(0.05, start + 2)
       whineGain.gain.exponentialRampToValueAtTime(0.0001, end)
-      whine.connect(whineGain).connect(sfx)
+      whine.connect(whineGain).connect(out)
 
       for (const node of [body, roar, sweep, whine]) {
         node.start(start)
@@ -452,13 +477,21 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       }
     },
     piano(audio, t) {
-      // A rolled chord, with a few harmonics for a piano-ish tone.
-      ;[261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => {
-        const at = t + i * 0.11
-        tone(audio, 'sine', f, at, 0.12, 0.008, 1.8)
-        tone(audio, 'sine', f * 2, at, 0.04, 0.008, 1.0)
-        tone(audio, 'sine', f * 3, at, 0.015, 0.008, 0.6)
-      })
+      // A verse of the hymn "Old Hundredth" ("Praise God, from Whom All
+      // Blessings Flow", 1551, public domain), with a simple bass.
+      const beat = 0.42
+      const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
+      let at = t
+      for (const { melody, bass } of OLD_HUNDREDTH) {
+        melody.forEach((note, i) => {
+          // Each line opens and closes on a held note.
+          const beats = i === 0 || i === melody.length - 1 ? 2 : 1
+          pianoNote(audio, hz(note), at, 0.11, beats * beat + 0.5)
+          const low = bass[i]
+          if (low) pianoNote(audio, hz(low), at, 0.07, beats * beat + 0.8)
+          at += beats * beat
+        })
+      }
     },
   }
 
@@ -487,7 +520,22 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
     },
     play(name) {
       if (!ctx || muted) return
-      sounds[name](ctx, ctx.currentTime + 0.01)
+      // A new sound cuts the last one short, so the hymn stops when you
+      // move on.
+      const now = ctx.currentTime
+      const last = voice
+      if (last) {
+        last.gain.setTargetAtTime(0, now, 0.08)
+        setTimeout(() => last.disconnect(), 1000)
+      }
+      voice = ctx.createGain()
+      voice.connect(sfx)
+      out = voice
+      try {
+        sounds[name](ctx, now + 0.01)
+      } finally {
+        out = sfx
+      }
     },
     dispose() {
       document.removeEventListener('visibilitychange', onVisibility)

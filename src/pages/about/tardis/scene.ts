@@ -38,6 +38,8 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  WebGLRenderTarget,
+  HalfFloatType,
   type BufferGeometry,
   type Material,
   type Texture,
@@ -93,6 +95,10 @@ export type TardisOptions = {
   reducedMotion: boolean
   onHover: (target: SceneTarget | null) => void
   onSelect: (target: SceneTarget) => void
+  /** A frame failed to draw: the room has stopped. */
+  onError: (error: unknown) => void
+  /** The browser took the GPU context away (common on phones): restart. */
+  onContextLost: () => void
 }
 
 export type TardisHandle = {
@@ -1026,23 +1032,106 @@ function guitarBody() {
   }).translate(0, 0, -0.0225)
 }
 
+// A buttoned leather wingback chair on short wooden legs, facing +z: a tall
+// back with a curved top, rolled arms, and wings at head height.
+function buildWingbackChair(M: Materials) {
+  const chair = new Group()
+  const W = 0.94
+  const extrude = (shape: Shape, depth: number) =>
+    new ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+      curveSegments: 12,
+    })
+
+  // Short tapered legs.
+  for (const x of [-0.38, 0.38]) {
+    for (const z of [-0.32, 0.32]) {
+      chair.add(
+        mesh(
+          new CylinderGeometry(0.035, 0.022, 0.16, 8),
+          M.darkWood,
+          x,
+          0.08,
+          z,
+        ),
+      )
+    }
+  }
+
+  // The seat: a base with a plump cushion on top.
+  chair.add(mesh(new BoxGeometry(W, 0.28, 0.82), M.leather, 0, 0.3, 0))
+  chair.add(mesh(new BoxGeometry(0.66, 0.12, 0.66), M.leather, 0, 0.5, 0.07))
+
+  // The back, with a gently humped top.
+  const backShape = new Shape()
+  backShape.moveTo(-W / 2 + 0.02, 0)
+  backShape.lineTo(W / 2 - 0.02, 0)
+  backShape.lineTo(W / 2 - 0.02, 0.92)
+  backShape.quadraticCurveTo(0, 1.16, -W / 2 + 0.02, 0.92)
+  backShape.closePath()
+  const back = mesh(extrude(backShape, 0.16), M.leather, 0, 0.42, -0.42)
+  back.rotation.x = -0.1
+  // Deep buttoning across the back.
+  const tuft = new MeshStandardMaterial({ color: 0x3e160d, roughness: 0.5 })
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < (row % 2 ? 2 : 3); col++) {
+      const x = (row % 2 ? -0.13 : -0.26) + col * 0.26
+      back.add(
+        mesh(new SphereGeometry(0.02, 8, 6), tuft, x, 0.3 + row * 0.2, 0.18),
+      )
+    }
+  }
+  chair.add(back)
+
+  // Rolled arms: a panel topped by a fat roll.
+  for (const side of [-1, 1]) {
+    const x = side * (W / 2 - 0.07)
+    chair.add(mesh(new BoxGeometry(0.14, 0.32, 0.78), M.leather, x, 0.52, 0.02))
+    const roll = mesh(
+      new CylinderGeometry(0.085, 0.085, 0.8, 16),
+      M.leather,
+      x + side * 0.01,
+      0.68,
+      0.02,
+    )
+    roll.rotation.x = Math.PI / 2
+    chair.add(roll)
+  }
+
+  // The wings, seen side-on: rising from the arms, bowing forward, then
+  // curving back into the top of the chair. Drawn with x pointing forward.
+  const wingShape = new Shape()
+  wingShape.moveTo(-0.44, 0.66)
+  wingShape.lineTo(0.06, 0.66)
+  wingShape.quadraticCurveTo(0.24, 0.98, 0.04, 1.28)
+  wingShape.quadraticCurveTo(-0.14, 1.42, -0.44, 1.38)
+  wingShape.closePath()
+  const wingGeometry = extrude(wingShape, 0.08)
+  for (const side of [-1, 1]) {
+    const wing = mesh(
+      wingGeometry,
+      M.leather,
+      side === 1 ? W / 2 : -W / 2 + 0.08,
+    )
+    // Turning -90° sends the drawing's x forward (+z) and its depth to -x.
+    wing.rotation.y = -Math.PI / 2 + side * 0.1
+    chair.add(wing)
+  }
+  return chair
+}
+
 function buildHobbies(M: Materials, track: (t: Texture) => void) {
   const g = new Group()
   g.userData.zone = 'hobbies' satisfies SceneTarget
   g.position.copy(polar(8.8, 90, 0))
   faceCentre(g, 90)
 
-  // Armchair.
-  const chair = new Group()
+  const chair = buildWingbackChair(M)
   chair.rotation.y = 0.15
-  chair.add(mesh(new BoxGeometry(1.0, 0.42, 0.9), M.leather, 0, 0.21, 0))
-  chair.add(mesh(new BoxGeometry(0.78, 0.12, 0.74), M.leather, 0, 0.48, 0.05))
-  const back = mesh(new BoxGeometry(1.0, 0.95, 0.22), M.leather, 0, 0.8, -0.36)
-  back.rotation.x = -0.12
-  chair.add(back)
-  for (const x of [-0.52, 0.52]) {
-    chair.add(mesh(new BoxGeometry(0.2, 0.66, 0.9), M.leather, x, 0.33, 0))
-  }
   g.add(chair)
 
   // Guitar on a stand, and an amp with a retro TV on top.
@@ -1417,15 +1506,37 @@ const BEACONS: Record<ZoneId, Vector3> = {
 
 // ------------------------------------------------------------------- start
 
+// Phones and tablets get a lighter load: fewer pixels and no smoothing pass.
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches
+
 export function startTardis(
   container: HTMLElement,
   options: TardisOptions,
 ): TardisHandle {
+  // No built-in antialiasing: the bloom pass draws to its own buffers, which
+  // are smoothed instead (see the composer).
   const renderer = new WebGLRenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+  try {
+    return buildRoom(renderer, container, options)
+  } catch (error) {
+    // Don't leave a half-built room holding the GPU.
+    renderer.forceContextLoss()
+    renderer.dispose()
+    renderer.domElement.remove()
+    throw error
+  }
+}
+
+function buildRoom(
+  renderer: WebGLRenderer,
+  container: HTMLElement,
+  options: TardisOptions,
+): TardisHandle {
+  const touch = isTouch()
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.25 : 1.75))
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
   renderer.domElement.style.display = 'block'
@@ -1549,7 +1660,14 @@ export function startTardis(
   }
 
   // Post-processing: bloom makes the roundels and rotor glow.
-  const composer = new EffectComposer(renderer)
+  // Its buffers are multisampled on desktop, to smooth edges.
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(1, 1, {
+      type: HalfFloatType,
+      samples: touch ? 0 : 4,
+    }),
+  )
   composer.addPass(new RenderPass(scene, camera))
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.45, 0.45, 0.9)
   composer.addPass(bloom)
@@ -1739,8 +1857,21 @@ export function startTardis(
   let elapsed = 0
   let rotorPhase = 0
   let doorOpen = 0
+  let running = true
+  let contextLost = false
   const tick = (now: number) => {
+    if (!running) return
     frame = requestAnimationFrame(tick)
+    try {
+      step(now)
+    } catch (error) {
+      // A broken frame would fail again 60 times a second: stop instead.
+      running = false
+      cancelAnimationFrame(frame)
+      options.onError(error)
+    }
+  }
+  const step = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     elapsed += dt
@@ -1848,6 +1979,17 @@ export function startTardis(
   }
   frame = requestAnimationFrame(tick)
 
+  // Phones can take the GPU away, for example after the tab sat in the
+  // background. Stop drawing and let the page restart the room.
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    contextLost = true
+    running = false
+    cancelAnimationFrame(frame)
+    options.onContextLost()
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost)
+
   return {
     focus,
     setInset(right, bottom) {
@@ -1858,7 +2000,9 @@ export function startTardis(
       if (takeOff < 0) takeOff = 0
     },
     stop() {
+      running = false
       cancelAnimationFrame(frame)
+      canvas.removeEventListener('webglcontextlost', onContextLost)
       observer.disconnect()
       controls.removeEventListener('start', onControlStart)
       controls.dispose()
@@ -1888,6 +2032,9 @@ export function startTardis(
       pmrem.dispose()
       bloom.dispose()
       composer.dispose()
+      // Hand the GPU context back now, not whenever garbage collection runs:
+      // browsers only allow a handful at once.
+      if (!contextLost) renderer.forceContextLoss()
       renderer.dispose()
       canvas.remove()
     },

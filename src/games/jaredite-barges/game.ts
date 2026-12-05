@@ -3,10 +3,10 @@
 //
 // start(container) creates the game inside `container` and returns stop(),
 // which destroys it. As with I, Nephi, Phaser removes its own canvas and
-// input listeners, all but one document visibilitychange listener, which
-// Phaser never removes.
+// input listeners; withoutLeftovers() removes the few it doesn't.
 
 import * as Phaser from 'phaser'
+import { withoutLeftovers } from '../../lib/phaserLeftovers.ts'
 import { GAME_HEIGHT, GAME_WIDTH } from './levels.ts'
 import { PlayScene } from './play.ts'
 import { BootScene, StoryScene, TitleScene } from './screens.ts'
@@ -32,6 +32,7 @@ const config: Phaser.Types.Core.GameConfig = {
 
 export function start(container: HTMLElement): () => void {
   let game: Phaser.Game | null = null
+  let cleanUp = () => {}
   let stopped = false
 
   // Phaser only checks its box's size now and then, and can miss a change
@@ -50,12 +51,16 @@ export function start(container: HTMLElement): () => void {
     .load(`32px ${siteStyle().font}`)
     .catch(() => [])
     .then(() => {
-      if (!stopped) game = new Phaser.Game({ ...config, parent: container })
+      if (stopped) return
+      ;[game, cleanUp] = withoutLeftovers(
+        () => new Phaser.Game({ ...config, parent: container }),
+      )
     })
 
   return function stop() {
     stopped = true
     resize.disconnect()
     game?.destroy(true)
+    cleanUp()
   }
 }

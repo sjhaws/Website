@@ -1,10 +1,11 @@
 // Nephi Journey (I, Nephi): a Phaser 3 platformer.
 //
 // start(container) creates the game inside `container` and returns stop(),
-// which destroys it. Phaser removes its own canvas and input listeners (all but
-// one document visibilitychange listener, which Phaser never removes).
+// which destroys it. Phaser removes its own canvas and input listeners;
+// withoutLeftovers() removes the few it doesn't.
 
 import * as Phaser from 'phaser'
+import { withoutLeftovers } from '../../lib/phaserLeftovers.ts'
 import { SlideControls } from './touchControls.ts'
 
 const GAME_WIDTH = 960
@@ -3888,7 +3889,9 @@ const config = {
 }
 
 export function start(container) {
-  const game = new Phaser.Game({ ...config, parent: container })
+  const [game, cleanUp] = withoutLeftovers(
+    () => new Phaser.Game({ ...config, parent: container }),
+  )
   // Phaser only checks its box's size now and then, and can miss a change:
   // turning a phone sideways in full screen left the game sized for upright.
   // So measure the box and resize the game whenever the box changes size.
@@ -3902,5 +3905,6 @@ export function start(container) {
   return function stop() {
     resize.disconnect()
     game.destroy(true)
+    cleanUp()
   }
 }

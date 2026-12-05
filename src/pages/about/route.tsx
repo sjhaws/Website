@@ -36,6 +36,15 @@ export function Component() {
   const [textOnly, setTextOnly] = useState(false)
   const [failed, setFailed] = useState(false)
   const onFail = useCallback(() => setFailed(true), [])
+  // When the browser takes the GPU away, offer to rebuild the room: a new
+  // key mounts a fresh one.
+  const [attempt, setAttempt] = useState(0)
+  const [lost, setLost] = useState(false)
+  const onContextLost = useCallback(() => setLost(true), [])
+  const restart = () => {
+    setLost(false)
+    setAttempt((n) => n + 1)
+  }
 
   return (
     <>
@@ -50,7 +59,29 @@ export function Component() {
           onBack={failed ? null : () => setTextOnly(false)}
         />
       ) : (
-        <ConsoleRoom onTextOnly={() => setTextOnly(true)} onFail={onFail} />
+        <>
+          <ConsoleRoom
+            key={attempt}
+            onTextOnly={() => setTextOnly(true)}
+            onFail={onFail}
+            onContextLost={onContextLost}
+          />
+          {lost && (
+            <div className={styles.lostNotice} role="alert">
+              <p>The console room lost its picture.</p>
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={restart}
+              >
+                Restart the room
+              </button>
+              <button type="button" onClick={() => setTextOnly(true)}>
+                Text version
+              </button>
+            </div>
+          )}
+        </>
       )}
     </>
   )
@@ -61,9 +92,11 @@ const NARROW = '(max-width: 760px)'
 function ConsoleRoom({
   onTextOnly,
   onFail,
+  onContextLost,
 }: {
   onTextOnly: () => void
   onFail: () => void
+  onContextLost: () => void
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
@@ -122,23 +155,42 @@ function ConsoleRoom({
     soundRef.current?.play('close')
   }, [])
 
+  // Leaving the room after a short effect. Only one at a time, and none
+  // after the room has gone (say, the visitor pressed Back meanwhile).
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const leaveAfter = useCallback(
+    (path: string, ms: number) => {
+      if (leaveTimer.current) return false
+      leaveTimer.current = setTimeout(() => navigate(path), ms)
+      return true
+    },
+    [navigate],
+  )
+  useEffect(
+    () => () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current)
+      leaveTimer.current = null
+    },
+    [],
+  )
+
   // The arcade's Start button: play the jingle, then go to the games.
   const pressStart = useCallback(() => {
+    if (!leaveAfter('/games', 450)) return
     soundRef.current?.start()
     soundRef.current?.play('arcadeStart')
-    setTimeout(() => navigate('/games'), 450)
-  }, [navigate])
+  }, [leaveAfter])
 
   // Out through the open doors to the site's main menu.
   const exitToMenu = useCallback(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (!leaveAfter('/home', reduced.matches ? 300 : 1500)) return
     setSelected(null)
     selectedRef.current = null
     handleRef.current?.focus('exit')
     soundRef.current?.start()
     soundRef.current?.play('exit')
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setTimeout(() => navigate('/home'), reduced.matches ? 300 : 1500)
-  }, [navigate])
+  }, [leaveAfter])
 
   // The room fills the screen: hide the site header while it is open.
   useEffect(() => {
@@ -191,6 +243,11 @@ function ConsoleRoom({
         handle = startTardis(host, {
           reducedMotion,
           onHover: setHovered,
+          onError: (error) => {
+            console.error(error)
+            onFail()
+          },
+          onContextLost,
           onSelect: (target) => {
             if (target === 'lever') takeOff()
             else if (target === 'exit') {
@@ -216,7 +273,7 @@ function ConsoleRoom({
       handle?.stop()
       handleRef.current = null
     }
-  }, [onFail, select, takeOff, pressStart, exitToMenu])
+  }, [onFail, onContextLost, select, takeOff, pressStart, exitToMenu])
 
   // Shift the 3D view so the zoomed-in spot stays visible beside (or above)
   // the panel.

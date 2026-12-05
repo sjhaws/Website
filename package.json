@@ -16,7 +16,7 @@
     "phaser": "^3.90.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router": "^8.4.0",
+    "react-router": "^8.5.3",
     "three": "^0.187.0"
   },
   "devDependencies": {
@@ -28,7 +28,7 @@
     "oxlint": "^1.81.0",
     "prettier": "^3.9.8",
     "typescript": "~6.0.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

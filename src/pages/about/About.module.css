@@ -1,5 +1,6 @@
 /* The TARDIS keeps its own console-room look instead of the site's
    retro one: copper, amber glow and serif headings. */
+.lostNotice,
 .stage,
 .textPage {
   --copper: #c88a4f;
@@ -77,6 +78,7 @@
 
 .primary,
 .topButtons button,
+.lostNotice button,
 .close {
   font: inherit;
   color: var(--ink);
@@ -110,7 +112,8 @@
   gap: 8px;
 }
 
-.topButtons button {
+.topButtons button,
+.lostNotice button:not(.primary) {
   padding: 6px 12px;
   border: 1px solid var(--edge);
   border-radius: 999px;
@@ -118,7 +121,8 @@
   font-size: 0.85rem;
 }
 
-.topButtons button:hover {
+.topButtons button:hover,
+.lostNotice button:not(.primary):hover {
   border-color: var(--amber);
 }
 
@@ -388,4 +392,29 @@
   .panel {
     animation: none;
   }
+}
+
+/* Shown when the browser drops the 3D room's GPU context. */
+.lostNotice {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 2px solid var(--amber);
+  border-radius: 16px;
+  background: rgb(10 8 6 / 0.92);
+  color: var(--ink);
+  text-align: center;
+  translate: -50% -50%;
+}
+
+.lostNotice p {
+  flex-basis: 100%;
+  margin: 0;
 }
