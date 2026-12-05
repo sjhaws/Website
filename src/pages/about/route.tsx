@@ -110,9 +110,8 @@ function ConsoleRoom({
     handleRef.current?.focus(spot)
     const sound = soundRef.current
     sound?.start()
-    if (spot === 'doors') sound?.play('doors')
-    else if (isZone(spot) || spot === 'arcade') sound?.play('select')
-    else sound?.play(spot)
+    // Every area and prop has a sound of its own.
+    sound?.play(spot)
   }, [])
 
   // Back to the slowly turning view of the whole room.
@@ -126,7 +125,7 @@ function ConsoleRoom({
   // The arcade's Start button: play the jingle, then go to the games.
   const pressStart = useCallback(() => {
     soundRef.current?.start()
-    soundRef.current?.play('arcade')
+    soundRef.current?.play('arcadeStart')
     setTimeout(() => navigate('/games'), 450)
   }, [navigate])
 

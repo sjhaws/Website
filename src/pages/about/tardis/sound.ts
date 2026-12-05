@@ -1,20 +1,12 @@
+import type { SpotId } from '../content.tsx'
+
 // The console room's sounds, all synthesized with the Web Audio API: no audio
 // files. A low engine hum runs while the room is open; everything else is a
-// short effect. Browsers only allow sound after a click or key press, so
-// start() must be called from one.
+// short effect, and every area and prop has its own. Browsers only allow sound
+// after a click or key press, so start() must be called from one.
 
-export type SoundName =
-  | 'select'
-  | 'close'
-  | 'doors'
-  | 'takeOff'
-  | 'exit'
-  | 'arcade'
-  | 'balloons'
-  | 'cheeseCave'
-  | 'workbench'
-  | 'piano'
-  | 'coatStand'
+/** Each area and prop's own sound, plus the room's other effects. */
+export type SoundName = SpotId | 'close' | 'takeOff' | 'exit' | 'arcadeStart'
 
 export type RoomSound = {
   /** Call from a click: creates or resumes audio and starts the hum. */
@@ -42,6 +34,9 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
   let ctx: AudioContext | null = null
   let master: GainNode
   let sfx: GainNode
+  // Where tone() and noise() send their sound: normally sfx, or the echo.
+  let out: AudioNode
+  let echo: AudioNode
   let humGain: GainNode
   let noiseBuffer: AudioBuffer
   const hum: AudioScheduledSourceNode[] = []
@@ -54,12 +49,27 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
     master.connect(compressor)
     sfx = audio.createGain()
     sfx.connect(master)
+    out = sfx
+
+    // A cave echo: the dry sound plus fading, darkening repeats.
+    const echoIn = audio.createGain()
+    echoIn.connect(sfx)
+    const delay = audio.createDelay(1)
+    delay.delayTime.value = 0.27
+    const feedback = audio.createGain()
+    feedback.gain.value = 0.4
+    const darken = audio.createBiquadFilter()
+    darken.type = 'lowpass'
+    darken.frequency.value = 1800
+    echoIn.connect(delay).connect(darken).connect(feedback).connect(delay)
+    darken.connect(sfx)
+    echo = echoIn
 
     noiseBuffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
     const data = noiseBuffer.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
 
-    // The hum: a low chord, gently breathing, with a little air on top.
+    // The hum: a low chord, gently breathing. No noise layer: it hissed.
     humGain = audio.createGain()
     humGain.gain.value = 0.05
     const lowpass = audio.createBiquadFilter()
@@ -87,18 +97,6 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
     lfo.connect(lfoDepth).connect(humGain.gain)
     lfo.start()
     hum.push(lfo)
-    const air = audio.createBufferSource()
-    air.buffer = noiseBuffer
-    air.loop = true
-    const airFilter = audio.createBiquadFilter()
-    airFilter.type = 'bandpass'
-    airFilter.frequency.value = 900
-    airFilter.Q.value = 0.7
-    const airGain = audio.createGain()
-    airGain.gain.value = 0.01
-    air.connect(airFilter).connect(airGain).connect(master)
-    air.start()
-    hum.push(air)
   }
 
   // ---- building blocks
@@ -133,7 +131,7 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
     }
     const g = audio.createGain()
     envelope(g.gain, t, peak, attack, decay)
-    osc.connect(g).connect(sfx)
+    osc.connect(g).connect(out)
     osc.start(t)
     osc.stop(t + attack + decay + 0.05)
     return osc
@@ -156,24 +154,138 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
     if (endFreq) f.frequency.exponentialRampToValueAtTime(endFreq, t + duration)
     const g = audio.createGain()
     envelope(g.gain, t, peak, Math.min(0.01, duration / 4), duration)
-    src.connect(f).connect(g).connect(sfx)
+    src.connect(f).connect(g).connect(out)
     src.start(t)
     src.stop(t + duration + 0.05)
+  }
+
+  /** Plays what `play` schedules through the cave echo. */
+  const withEcho = (play: () => void) => {
+    out = echo
+    try {
+      play()
+    } finally {
+      out = sfx
+    }
+  }
+
+  /** A drop of water: a quick upward "plip". */
+  const drip = (audio: AudioContext, t: number, freq: number, peak: number) =>
+    tone(audio, 'sine', freq, t, peak, 0.003, 0.06, freq * 2.2)
+
+  /** A plucked string: a bright buzz that mellows as it dies away. */
+  const pluck = (
+    audio: AudioContext,
+    freq: number,
+    t: number,
+    peak: number,
+  ) => {
+    const osc = audio.createOscillator()
+    osc.type = 'sawtooth'
+    osc.frequency.value = freq
+    const f = audio.createBiquadFilter()
+    f.type = 'lowpass'
+    f.frequency.setValueAtTime(3200, t)
+    f.frequency.exponentialRampToValueAtTime(350, t + 0.9)
+    const g = audio.createGain()
+    envelope(g.gain, t, peak, 0.004, 1.6)
+    osc.connect(f).connect(g).connect(out)
+    osc.start(t)
+    osc.stop(t + 1.7)
   }
 
   // ---- the sounds
 
   const sounds: Record<SoundName, (audio: AudioContext, t: number) => void> = {
-    select(audio, t) {
-      tone(audio, 'sine', 880, t, 0.12, 0.005, 0.09)
-      tone(audio, 'sine', 1320, t + 0.07, 0.1, 0.005, 0.14)
-    },
     close(audio, t) {
       tone(audio, 'sine', 1320, t, 0.1, 0.005, 0.08)
       tone(audio, 'sine', 880, t + 0.06, 0.1, 0.005, 0.14)
     },
+    console(audio, t) {
+      // Career: a toggle switch, then the console chattering back.
+      noise(audio, t, 0.015, 'highpass', 2500, 0.3)
+      tone(audio, 'sine', 180, t, 0.25, 0.003, 0.06, 90)
+      ;[1180, 880, 1560, 700, 1760, 1320, 990].forEach((f, i) =>
+        tone(
+          audio,
+          i % 2 ? 'sine' : 'square',
+          f,
+          t + 0.1 + i * 0.065,
+          i % 2 ? 0.09 : 0.04,
+          0.003,
+          0.045,
+        ),
+      )
+    },
+    library(audio, t) {
+      // Education: a book slides out with a soft thump, then its pages
+      // riffle.
+      noise(audio, t, 0.12, 'bandpass', 900, 0.12, 500)
+      tone(audio, 'sine', 140, t + 0.12, 0.35, 0.004, 0.14, 70)
+      let at = t + 0.32
+      for (let i = 0; i < 16; i++) {
+        noise(audio, at, 0.012, 'bandpass', 3600 + (i % 3) * 700, 0.16)
+        at += 0.05 - i * 0.002
+      }
+    },
+    chalkboard(audio, t) {
+      // Toolkit: chalk scratching out a few quick strokes, then a dot.
+      ;[
+        [0, 0.16, 3400],
+        [0.22, 0.1, 4100],
+        [0.38, 0.22, 3000],
+      ].forEach(([at, length, freq]) => {
+        const src = audio.createBufferSource()
+        src.buffer = noiseBuffer
+        const f = audio.createBiquadFilter()
+        f.type = 'bandpass'
+        f.frequency.value = freq
+        f.Q.value = 4
+        // The grain of the chalk: the stroke stutters as it drags.
+        const grain = audio.createGain()
+        grain.gain.value = 0.5
+        const stutter = audio.createOscillator()
+        stutter.type = 'square'
+        stutter.frequency.value = 34
+        const depth = audio.createGain()
+        depth.gain.value = 0.5
+        stutter.connect(depth).connect(grain.gain)
+        const g = audio.createGain()
+        envelope(g.gain, t + at, 0.35, 0.01, length)
+        src.connect(f).connect(grain).connect(g).connect(sfx)
+        for (const node of [src, stutter]) {
+          node.start(t + at)
+          node.stop(t + at + length + 0.05)
+        }
+      })
+      tone(audio, 'sine', 900, t + 0.72, 0.15, 0.002, 0.04, 500)
+      noise(audio, t + 0.72, 0.02, 'bandpass', 2000, 0.25)
+    },
+    hobbies(audio, t) {
+      // Hobbies: a strum on the guitar, and the trike's bell.
+      ;[98, 123.5, 146.8, 196, 246.9, 392].forEach((f, i) =>
+        pluck(audio, f, t + i * 0.018, 0.07),
+      )
+      for (const at of [t + 0.85, t + 1.05]) {
+        tone(audio, 'sine', 2350, at, 0.07, 0.002, 0.6)
+        tone(audio, 'sine', 3430, at, 0.035, 0.002, 0.4)
+        tone(audio, 'sine', 5450, at, 0.015, 0.002, 0.25)
+      }
+    },
+    family(audio, t) {
+      // Family: a camera shutter, the film winding on, and a warm chord.
+      noise(audio, t, 0.012, 'highpass', 2500, 0.45)
+      tone(audio, 'square', 1400, t, 0.04, 0.002, 0.02)
+      noise(audio, t + 0.06, 0.015, 'highpass', 1800, 0.35)
+      for (let i = 0; i < 5; i++) {
+        noise(audio, t + 0.22 + i * 0.045, 0.02, 'bandpass', 1300, 0.14)
+      }
+      ;[261.6, 329.6, 392, 523.3].forEach((f) =>
+        tone(audio, 'triangle', f, t + 0.55, 0.035, 0.25, 1.2),
+      )
+    },
     doors(audio, t) {
-      // A slow creak: a buzzy tone wobbling through a narrow filter.
+      // The latch, then a slow creak: a buzzy tone wobbling through a narrow filter.
       const osc = audio.createOscillator()
       osc.type = 'sawtooth'
       osc.frequency.setValueAtTime(130, t)
@@ -191,6 +303,8 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       g.gain.setValueAtTime(0.0001, t)
       g.gain.exponentialRampToValueAtTime(0.16, t + 0.15)
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
+      noise(audio, t, 0.025, 'bandpass', 1500, 0.3)
+      tone(audio, 'sine', 320, t, 0.12, 0.002, 0.05)
       osc.connect(f).connect(g).connect(sfx)
       for (const node of [osc, wobble]) {
         node.start(t)
@@ -267,19 +381,47 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       tone(audio, 'sine', 220, t, 0.06, 0.4, 0.8, 660)
     },
     arcade(audio, t) {
+      // A coin clinks into the slot, rolls down, and the machine gives a
+      // credit.
+      for (const [at, peak] of [
+        [0, 0.09],
+        [0.11, 0.05],
+      ]) {
+        tone(audio, 'sine', 2480, t + at, peak, 0.002, 0.22)
+        tone(audio, 'sine', 3710, t + at, peak * 0.7, 0.002, 0.16)
+        tone(audio, 'sine', 5230, t + at, peak * 0.4, 0.002, 0.1)
+      }
+      noise(audio, t + 0.18, 0.3, 'bandpass', 2200, 0.05, 900)
+      tone(audio, 'square', 523, t + 0.55, 0.05, 0.003, 0.07)
+      tone(audio, 'square', 1046, t + 0.63, 0.05, 0.003, 0.14)
+    },
+    arcadeStart(audio, t) {
       // An ascending chiptune flourish.
       ;[1047, 1319, 1568, 2093].forEach((f, i) =>
         tone(audio, 'square', f, t + i * 0.06, 0.07, 0.003, 0.09),
       )
     },
     balloons(audio, t) {
+      // A water balloon bursts, splashes, and drips.
       noise(audio, t, 0.03, 'highpass', 2500, 0.5)
-      noise(audio, t + 0.03, 0.5, 'lowpass', 5000, 0.45, 300)
+      tone(audio, 'sine', 160, t, 0.3, 0.003, 0.1, 60)
+      noise(audio, t + 0.03, 0.4, 'lowpass', 4000, 0.4, 300)
+      ;[
+        [0.3, 900],
+        [0.42, 1250],
+        [0.5, 760],
+        [0.66, 1100],
+        [0.9, 980],
+      ].forEach(([at, f]) => drip(audio, t + at, f, 0.12))
     },
     cheeseCave(audio, t) {
-      // A small, satisfied "mm-hm".
-      tone(audio, 'sine', 330, t, 0.1, 0.02, 0.18, 300)
-      tone(audio, 'sine', 392, t + 0.2, 0.1, 0.02, 0.25, 440)
+      // Water dripping in a cool, echoing cave.
+      withEcho(() => {
+        drip(audio, t, 1050, 0.2)
+        drip(audio, t + 0.62, 820, 0.16)
+        drip(audio, t + 1.0, 1240, 0.12)
+        tone(audio, 'sine', 65, t, 0.12, 0.3, 1.4)
+      })
     },
     workbench(audio, t) {
       // Keyboard clacks, then a printer's stepper motors singing.
@@ -298,9 +440,16 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
       )
     },
     coatStand(audio, t) {
-      // The swish of a long coat.
+      // The swish of a long coat, and its wooden hanger knocking the pole.
       noise(audio, t, 0.35, 'bandpass', 1800, 0.25, 700)
       noise(audio, t + 0.25, 0.3, 'bandpass', 1200, 0.15, 500)
+      for (const [at, f] of [
+        [0.5, 620],
+        [0.68, 560],
+      ]) {
+        tone(audio, 'sine', f, t + at, 0.18, 0.002, 0.07)
+        tone(audio, 'triangle', f * 2.7, t + at, 0.04, 0.002, 0.03)
+      }
     },
     piano(audio, t) {
       // A rolled chord, with a few harmonics for a piano-ish tone.

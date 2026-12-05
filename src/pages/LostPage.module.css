@@ -1,0 +1,200 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 32px var(--gutter) 48px;
+  text-align: center;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The patch of night sky Navi flies around in. */
+.glade {
+  position: relative;
+  width: min(720px, 100%);
+  height: clamp(200px, 38vh, 320px);
+  container-type: inline-size;
+  border-radius: 24px;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    rgb(42 168 255 / 0.12),
+    transparent 70%
+  );
+}
+
+.sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #cfefff;
+  box-shadow: 0 0 6px #7fdcff;
+  opacity: 0;
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* Two drifts at different speeds make a wandering, never-quite-repeating
+   path. */
+.flyX {
+  position: absolute;
+  inset: 0 auto auto 0;
+  animation: drift-x 9s ease-in-out infinite alternate;
+}
+
+.flyY {
+  animation: drift-y 3.7s ease-in-out infinite alternate;
+}
+
+@keyframes drift-x {
+  0% {
+    translate: 0;
+  }
+  35% {
+    translate: calc(60cqw - 60px);
+  }
+  55% {
+    translate: calc(30cqw - 60px);
+  }
+  100% {
+    translate: calc(100cqw - 120px);
+  }
+}
+
+@keyframes drift-y {
+  0% {
+    translate: 0 10px;
+  }
+  40% {
+    translate: 0 clamp(80px, 22vh, 180px);
+  }
+  70% {
+    translate: 0 40px;
+  }
+  100% {
+    translate: 0 clamp(70px, 20vh, 190px);
+  }
+}
+
+.fairy {
+  display: block;
+  width: 120px;
+  height: 120px;
+  animation: bob 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+
+.halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.75;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.wings {
+  /* The wings sit evenly either side of the body, so their own centre is the
+     body's. */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flap 0.14s linear infinite alternate;
+}
+
+@keyframes flap {
+  to {
+    transform: scaleX(0.45);
+  }
+}
+
+.bubble {
+  position: relative;
+  max-width: 34ch;
+  margin: 0;
+  padding: 22px 26px;
+  border: 3px solid var(--color-white);
+  border-radius: 20px;
+  background: #0b1a33;
+  box-shadow: 0 0 18px rgb(127 220 255 / 0.45);
+  color: var(--color-white);
+  font-size: clamp(0.75rem, 2.2vw, 1rem);
+  line-height: 1.8;
+  text-shadow: none;
+}
+
+/* The bubble's tail, pointing up at Navi. */
+.bubble::before,
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  border: solid transparent;
+  translate: -50% 0;
+}
+
+.bubble::before {
+  bottom: 100%;
+  border-width: 0 16px 20px;
+  border-bottom-color: var(--color-white);
+}
+
+.bubble::after {
+  bottom: calc(100% - 4px);
+  border-width: 0 12px 16px;
+  border-bottom-color: #0b1a33;
+}
+
+.button {
+  min-width: min(320px, 100%);
+}
+
+.detail {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyX,
+  .flyY,
+  .fairy,
+  .wings {
+    animation: none;
+  }
+
+  .flyX {
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+  }
+}
