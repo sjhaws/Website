@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 import { useStoredState } from '../../lib/useStoredState.ts'
-import type { BridgeHandle } from './bridge/scene.ts'
+import type { BridgeHandle, BridgeHover, BridgeState } from './bridge/scene.ts'
 import { createBridgeAudio, type BridgeAudio } from './bridge/sound.ts'
 import { StationPanel } from './panels.tsx'
 import { STATIONS, STATION_ORDER } from './stations.ts'
@@ -32,6 +32,18 @@ import styles from './Defiant.module.css'
 const NARROW = '(max-width: 760px)'
 /** How long the beam-out lasts before the TARDIS appears. */
 const BEAM_MS = 2800
+
+/** What the 3D room shows of the puzzle. */
+function roomState(puzzle: Puzzle): BridgeState {
+  return {
+    power: hasPower(puzzle),
+    breakers: puzzle.breakers,
+    scanned: puzzle.scanned,
+    lock: hasLock(puzzle),
+    shieldsDown: puzzle.shieldsDown,
+    ready: canEnergize(puzzle),
+  }
+}
 
 export function Component() {
   const [failed, setFailed] = useState(false)
@@ -87,7 +99,7 @@ function Bridge({
   const handleRef = useRef<BridgeHandle | null>(null)
   const [ready, setReady] = useState(false)
   const [selected, setSelected] = useState<StationId | null>(null)
-  const [hovered, setHovered] = useState<StationId | null>(null)
+  const [hovered, setHovered] = useState<BridgeHover | null>(null)
   const [briefing, setBriefing] = useState(true)
   const [beaming, setBeaming] = useState(false)
   const navigate = useNavigate()
@@ -128,14 +140,24 @@ function Bridge({
     }
   }, [])
 
+  // Kept in step with selected, for the 3D view's clicks.
+  const selectedRef = useRef<StationId | null>(null)
+  useEffect(() => {
+    selectedRef.current = selected
+  }, [selected])
+
   const select = useCallback((station: StationId) => {
+    selectedRef.current = station
     setSelected(station)
     setBriefing(false)
     handleRef.current?.focus(station)
     soundRef.current?.start()
     soundRef.current?.play('select')
   }, [])
+  // Back to the view of the whole bridge.
   const close = useCallback(() => {
+    if (!selectedRef.current) return
+    selectedRef.current = null
     setSelected(null)
     handleRef.current?.focus('overview')
     soundRef.current?.play('close')
@@ -195,15 +217,8 @@ function Bridge({
 
   // The room shows the puzzle's progress.
   useEffect(() => {
-    handleRef.current?.setState({
-      power: hasPower(puzzle),
-      breakers: puzzle.breakers,
-      scanned: puzzle.scanned,
-      lock: hasLock(puzzle),
-      shieldsDown: puzzle.shieldsDown,
-      ready: canEnergize(puzzle),
-    })
-  }, [puzzle, ready])
+    handleRef.current?.setState(roomState(puzzle))
+  }, [puzzle])
 
   // Landing: the TARDIS's wheeze as the bridge fades in. Sound needs an
   // earlier click on the page (the lever, coming from the TARDIS).
@@ -230,6 +245,8 @@ function Bridge({
           reducedMotion,
           onHover: setHovered,
           onSelect: select,
+          // Clicking empty space steps back out of a station.
+          onBackground: close,
           onError: (error) => {
             console.error(error)
             onFail()
@@ -237,6 +254,10 @@ function Bridge({
           onContextLost,
         })
         handleRef.current = handle
+        // A new room starts dark with every breaker open: catch it up with
+        // the puzzle so far (it can be rebuilt mid-game, say after a code
+        // update while the page is open).
+        handle.setState(roomState(puzzleRef.current))
         setReady(true)
       })
       .catch((error: unknown) => {
@@ -248,7 +269,7 @@ function Bridge({
       handle?.stop()
       handleRef.current = null
     }
-  }, [flat, onFail, onContextLost, select])
+  }, [flat, onFail, onContextLost, select, close])
 
   // Shift the 3D view so the station stays visible beside the panel.
   useLayoutEffect(() => {
@@ -324,7 +345,9 @@ function Bridge({
         hidden={!hovered || flat}
         aria-hidden="true"
       >
-        {hovered && `${STATIONS[hovered].place}: ${STATIONS[hovered].title}`}
+        {hovered === 'room'
+          ? 'Click to step back and look around'
+          : hovered && `${STATIONS[hovered].place}: ${STATIONS[hovered].title}`}
       </div>
 
       <header className={styles.hud}>
@@ -414,9 +437,9 @@ function Bridge({
               type="button"
               className={styles.close}
               onClick={close}
-              aria-label="Back to the bridge"
+              title="Or click anywhere on the bridge, or press Esc"
             >
-              ×
+              <span aria-hidden="true">↩</span> Look around
             </button>
           </header>
           <div className={styles.panelBody}>

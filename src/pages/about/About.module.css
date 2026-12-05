@@ -161,8 +161,9 @@
   width: min(440px, calc(100% - 32px));
   border: 1px solid var(--edge);
   border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: blur(8px);
+  /* Nearly solid rather than blurred: a blur behind the panel would be
+     redone every frame while the room moves. */
+  background: rgba(18, 11, 6, 0.93);
   box-shadow: 0 0 40px rgba(255, 150, 60, 0.15);
   animation: panel-in 0.35s ease-out;
 }

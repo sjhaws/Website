@@ -76,11 +76,15 @@ describe('the bridge puzzle', () => {
   })
 
   it('trips every breaker when a fused conduit is closed', () => {
+    // Close two safe breakers first, then a fused one.
+    const start = newPuzzle()
+    const safe = [0, 1, 2, 3, 4, 5].filter((i) => !start.fused.includes(i))
     const p = run(
-      newPuzzle(),
-      { type: 'toggle', index: 0 },
-      { type: 'toggle', index: 1 },
+      start,
+      { type: 'toggle', index: safe[0] },
+      { type: 'toggle', index: safe[1] },
     )
+    expect(p.trips).toBe(0)
     const fused = p.fused[0]
     const tripped = reduce(p, { type: 'toggle', index: fused })
     expect(tripped.breakers.every((on) => !on)).toBe(true)

@@ -40,6 +40,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { starfieldTexture } from '../../about/tardis/textures.ts'
+import { adaptiveQuality, precompile } from '../../about/tardis/quality.ts'
 import { decor, deg, mesh } from '../../about/tardis/kit.ts'
 import { BREAKERS, type StationId } from '../puzzle.ts'
 import {
@@ -58,6 +59,9 @@ import {
 // the back. Each station is tagged with its StationId for clicking.
 
 export type BridgeView = StationId | 'overview'
+/** What the pointer is over. 'room' is empty space while zoomed in on a
+ *  station: clicking it steps back out to the overview. */
+export type BridgeHover = StationId | 'room'
 
 /** What the room shows of the puzzle's progress. */
 export type BridgeState = {
@@ -71,8 +75,10 @@ export type BridgeState = {
 
 export type BridgeOptions = {
   reducedMotion: boolean
-  onHover: (station: StationId | null) => void
+  onHover: (target: BridgeHover | null) => void
   onSelect: (station: StationId) => void
+  /** A click or tap on empty space (no station there). */
+  onBackground: () => void
   onError: (error: unknown) => void
   onContextLost: () => void
 }
@@ -813,6 +819,11 @@ function buildBridge(
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.5, 0.4, 0.85)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
+  // Slower graphics chips trade sharpness for a steady frame rate.
+  const quality = adaptiveQuality(renderer, composer, {
+    ratio: renderer.getPixelRatio(),
+    samples: touch ? 0 : 4,
+  })
 
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.target.copy(SHOTS.overview.target)
@@ -859,6 +870,8 @@ function buildBridge(
   let flight: { from: Shot; to: Shot; t: number } | null = null
   const focus = (next: BridgeView) => {
     view = next
+    // What empty space means (step back, or nothing) has changed.
+    pointerDirty = true
     const to = SHOTS[next]
     if (next === 'overview') lastInteraction = performance.now()
     if (options.reducedMotion) {
@@ -911,7 +924,7 @@ function buildBridge(
   const pointer = new Vector2()
   let pointerInside = false
   let pointerDirty = false
-  let hovered: StationId | null = null
+  let hovered: BridgeHover | null = null
   const pick = (): StationId | null => {
     raycaster.setFromCamera(pointer, camera)
     const hit = raycaster.intersectObjects(pickables, false)[0]
@@ -948,6 +961,7 @@ function buildBridge(
     setPointer(event)
     const target = pick()
     if (target) options.onSelect(target)
+    else options.onBackground()
   }
   const canvas = renderer.domElement
   canvas.addEventListener('pointermove', onPointerMove)
@@ -966,6 +980,7 @@ function buildBridge(
   }
   // 0 on emergency power, 1 with main power; eases between the two.
   let power = 0
+  let stateSet = false
 
   // ---- loop
   let frame = 0
@@ -985,6 +1000,7 @@ function buildBridge(
     }
   }
   const step = (now: number) => {
+    quality.sample(now - last)
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     elapsed += dt
@@ -1046,15 +1062,19 @@ function buildBridge(
 
     if (pointerDirty && !flight) {
       pointerDirty = false
-      const next = pointerInside ? pick() : null
+      const next = pointerInside
+        ? (pick() ?? (view === 'overview' ? null : 'room'))
+        : null
       if (next !== hovered) {
         hovered = next
-        canvas.style.cursor = next ? 'pointer' : ''
+        canvas.style.cursor =
+          next === 'room' ? 'zoom-out' : next ? 'pointer' : ''
         options.onHover(next)
       }
     }
     composer.render()
   }
+  precompile(renderer, composer, scene, camera)
   frame = requestAnimationFrame(tick)
 
   const onContextLost = (event: Event) => {
@@ -1073,6 +1093,10 @@ function buildBridge(
       inset.ty = bottom / 2
     },
     setState(next) {
+      // The first state arrives as the room starts: show it straight away,
+      // rather than fading the lights up as if the power had just come on.
+      if (!stateSet) power = next.power ? 1 : 0
+      stateSet = true
       state = next
     },
     stop() {

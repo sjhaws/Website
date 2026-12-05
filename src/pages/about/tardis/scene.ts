@@ -50,6 +50,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { adaptiveQuality, precompile } from './quality.ts'
 import couplePhoto from '../assets/profile.jpg'
 import {
   DECK_TOP,
@@ -1727,6 +1728,11 @@ function buildRoom(
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.45, 0.45, 0.9)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
+  // Slower graphics chips trade sharpness for a steady frame rate.
+  const quality = adaptiveQuality(renderer, composer, {
+    ratio: renderer.getPixelRatio(),
+    samples: touch ? 0 : 4,
+  })
 
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.target.copy(SHOTS.overview.target)
@@ -1931,6 +1937,7 @@ function buildRoom(
     }
   }
   const step = (now: number) => {
+    quality.sample(now - last)
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     elapsed += dt
@@ -2039,6 +2046,7 @@ function buildRoom(
     composer.render()
     if (shaken) camera.position.copy(shaken)
   }
+  precompile(renderer, composer, scene, camera)
   frame = requestAnimationFrame(tick)
 
   // Phones can take the GPU away, for example after the tab sat in the
