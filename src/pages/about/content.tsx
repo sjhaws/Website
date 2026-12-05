@@ -10,7 +10,13 @@ import styles from './About.module.css'
 // Each zone is one area of the console room. Its id must match a zone the 3D
 // scene builds (see tardis/scene.ts). The order here is the tour order.
 export type ZoneId =
-  'console' | 'library' | 'chalkboard' | 'hobbies' | 'family' | 'doors'
+  | 'console'
+  | 'library'
+  | 'chalkboard'
+  | 'hobbies'
+  | 'family'
+  | 'garage'
+  | 'doors'
 
 export type Zone = {
   id: ZoneId
@@ -154,6 +160,35 @@ export const ZONES: readonly Zone[] = [
         <p>
           We now have four more members of our family, all of whom get their
           stubbornness from their father and kindness from their mother.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'garage',
+    place: 'The Garage',
+    title: 'Getting Around',
+    body: (
+      <>
+        <p>
+          I love efficient transportation. Getting somewhere on as little energy
+          as possible is a puzzle I never get tired of, and it's a big part of
+          why I ride a recumbent trike.
+        </p>
+        <p>
+          Parked here is an Aptera: a three-wheeled solar electric vehicle,
+          shaped to slip through the air, that tops itself up from the sun
+          whether it is parked or on the road.
+        </p>
+        <p>
+          If you'd like one too, you can reserve yours with my referral link:{' '}
+          <a
+            href="https://aptera.us/reserve/?referral_code=hZWM9mkh"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Reserve an Aptera
+          </a>
         </p>
       </>
     ),

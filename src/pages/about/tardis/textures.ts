@@ -588,3 +588,117 @@ export function arcadeScreenTexture() {
   })
   return base
 }
+
+/**
+ * The Aptera's paint, wrapped round its body (see garage.ts): across is the
+ * way round the body (the middle is the top), down runs nose to tail. Returns
+ * the colour and a glow map for the light bars.
+ */
+export function apteraTextures() {
+  const W = 1024
+  const H = 512
+  const paint = canvas(W, H)
+  const lights = canvas(W, H)
+  const { ctx } = paint
+  // Around the body: 0° is the top, ±90° the sides at mid height.
+  const x = (angle: number) => W / 2 + (angle / 360) * W
+  const y = (t: number) => t * H
+  const band = (
+    c: CanvasRenderingContext2D,
+    from: number,
+    to: number,
+    t0: number,
+    t1: number,
+    radius = 10,
+  ) => {
+    c.beginPath()
+    c.roundRect(x(from), y(t0), x(to) - x(from), y(t1) - y(t0), radius)
+    c.fill()
+  }
+
+  // Pearl white paint, darker underneath.
+  ctx.fillStyle = '#e8ebee'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#2c2f33'
+  ctx.fillRect(0, 0, x(-125), H)
+  ctx.fillRect(x(125), 0, W - x(125), H)
+
+  // Glass: the wrap-round windscreen and the side windows.
+  const glass = ctx.createLinearGradient(0, y(0.2), 0, y(0.6))
+  glass.addColorStop(0, '#1d2a33')
+  glass.addColorStop(1, '#0a0f13')
+  ctx.fillStyle = glass
+  band(ctx, -78, 78, 0.205, 0.4, 24)
+  for (const s of [-1, 1]) {
+    const [a, b] = s < 0 ? [-80, -46] : [46, 80]
+    band(ctx, a, b, 0.39, 0.47, 14)
+    band(ctx, a + s * 4, b, 0.48, 0.58, 14)
+  }
+
+  // Solar panels: the hood, the roof and down the tail.
+  const solar = (from: number, to: number, t0: number, t1: number) => {
+    ctx.fillStyle = '#0f1a30'
+    band(ctx, from, to, t0, t1, 12)
+    ctx.strokeStyle = 'rgba(90, 120, 170, 0.55)'
+    ctx.lineWidth = 1
+    for (let gx = x(from) + 9; gx < x(to) - 4; gx += 9) {
+      ctx.beginPath()
+      ctx.moveTo(gx, y(t0) + 3)
+      ctx.lineTo(gx, y(t1) - 3)
+      ctx.stroke()
+    }
+    for (let gy = y(t0) + 9; gy < y(t1) - 4; gy += 9) {
+      ctx.beginPath()
+      ctx.moveTo(x(from) + 3, gy)
+      ctx.lineTo(x(to) - 3, gy)
+      ctx.stroke()
+    }
+  }
+  solar(-52, 52, 0.085, 0.19)
+  solar(-42, 42, 0.41, 0.6)
+  solar(-36, 36, 0.62, 0.9)
+
+  // Door seams.
+  ctx.strokeStyle = 'rgba(60, 64, 70, 0.6)'
+  ctx.lineWidth = 2
+  for (const s of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(x(s * 84), y(0.58))
+    ctx.lineTo(x(s * 100), y(0.58))
+    ctx.moveTo(x(s * 84), y(0.37))
+    ctx.lineTo(x(s * 102), y(0.4))
+    ctx.stroke()
+  }
+
+  // Light bars: one across the nose and one across the tail.
+  const glow = lights.ctx
+  glow.fillStyle = '#000'
+  glow.fillRect(0, 0, W, H)
+  for (const s of [-1, 1]) {
+    for (const c of [ctx, glow]) {
+      c.fillStyle = '#ffffff'
+      band(c, s * 80 - 4, s * 80 + 4, 0, 0.085, 4)
+      c.fillStyle = '#ff2a1a'
+      band(c, s * 78 - 4, s * 78 + 4, 0.955, 1, 4)
+    }
+  }
+
+  return { map: toTexture(paint.el), glow: toTexture(lights.el) }
+}
+
+/** Yellow and black hazard stripes, for the garage's threshold. */
+export function hazardTexture() {
+  const { el, ctx } = canvas(512, 32)
+  ctx.fillStyle = '#1a1a1a'
+  ctx.fillRect(0, 0, 512, 32)
+  ctx.fillStyle = '#f2b51c'
+  for (let i = -1; i < 17; i++) {
+    ctx.beginPath()
+    ctx.moveTo(i * 32, 32)
+    ctx.lineTo(i * 32 + 16, 32)
+    ctx.lineTo(i * 32 + 48, 0)
+    ctx.lineTo(i * 32 + 32, 0)
+    ctx.fill()
+  }
+  return toTexture(el)
+}

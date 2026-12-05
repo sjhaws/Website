@@ -309,6 +309,19 @@ export function createRoomSound(initiallyMuted: boolean): RoomSound {
         tone(audio, 'triangle', f, t + 0.55, 0.035, 0.25, 1.2),
       )
     },
+    garage(audio, t) {
+      // The roller door rattling up, then the car waking with a rising
+      // electric whine and a soft two-note chime.
+      noise(audio, t, 1.0, 'lowpass', 260, 0.18, 160)
+      for (let i = 0; i < 14; i++) {
+        const at = t + i * 0.065 * (1 - i / 30)
+        noise(audio, at, 0.025, 'bandpass', 900 + i * 40, 0.2)
+      }
+      tone(audio, 'sine', 160, t + 1.0, 0.07, 0.25, 1.2, 760)
+      tone(audio, 'triangle', 240, t + 1.0, 0.025, 0.25, 1.2, 1140)
+      tone(audio, 'sine', 1318.5, t + 1.9, 0.08, 0.01, 0.6)
+      tone(audio, 'sine', 1975.5, t + 2.08, 0.07, 0.01, 0.9)
+    },
     doors(audio, t) {
       // The latch, then a slow creak: a buzzy tone wobbling through a narrow filter.
       const osc = audio.createOscillator()

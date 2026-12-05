@@ -67,6 +67,13 @@ import {
   type Materials,
 } from './kit.ts'
 import type { SpotId, ZoneId } from '../content.tsx'
+import {
+  APTERA_AT,
+  buildGarage,
+  GARAGE_ANGLE,
+  GARAGE_DOOR_H,
+  GARAGE_HALF_ANGLE,
+} from './garage.ts'
 import { buildProps } from './props.ts'
 import {
   beaconTexture,
@@ -85,7 +92,7 @@ import {
 // The console room, built from plain geometry. Angles are in degrees around
 // the room: 0° is the doors, and the room is laid out clockwise from above:
 //   0° doors · 90° armchair corner · 135° sideboard · 180° library (gallery)
-//   225° stairs · 270° chalkboard · 300° coat stand
+//   225° stairs · 270° chalkboard · 300° coat stand · 315° garage
 // Personality props fill the gaps; see props.ts.
 
 export type SceneTarget = SpotId | 'lever' | 'arcadeStart' | 'exit'
@@ -132,13 +139,14 @@ function buildShell(M: Materials) {
     roughness: 0.5,
     side: BackSide,
   })
+  // The wall, with a gap at the bottom for the garage.
+  const gapFrom = GARAGE_ANGLE - GARAGE_HALF_ANGLE
+  const gapTo = GARAGE_ANGLE + GARAGE_HALF_ANGLE
+  g.add(mesh(wallSection(0, 360, GARAGE_DOOR_H, WALL_H, 128), wallMat))
   g.add(
     mesh(
-      new CylinderGeometry(ROOM_R, ROOM_R, WALL_H, 128, 1, true),
+      wallSection(gapTo, 360 - (gapTo - gapFrom), 0, GARAGE_DOOR_H, 120),
       wallMat,
-      0,
-      WALL_H / 2,
-      0,
     ),
   )
 
@@ -203,13 +211,44 @@ function buildShell(M: Materials) {
   return g
 }
 
+/**
+ * Part of the round wall, from angle `from` for `span` degrees, between two
+ * heights. Its pattern lines up with the rest of the wall.
+ */
+function wallSection(
+  from: number,
+  span: number,
+  y0: number,
+  y1: number,
+  segments: number,
+) {
+  const geo = new CylinderGeometry(
+    ROOM_R,
+    ROOM_R,
+    y1 - y0,
+    segments,
+    1,
+    true,
+    deg(from),
+    deg(span),
+  ).translate(0, (y0 + y1) / 2, 0)
+  const uv = geo.getAttribute('uv')
+  const pos = geo.getAttribute('position')
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (from + uv.getX(i) * span) / 360, pos.getY(i) / WALL_H)
+  }
+  return geo
+}
+
 function buildRoundels(M: Materials) {
   const g = new Group()
   const spots: { a: number; y: number }[] = []
   for (let a = 0; a < 360; a += 15) {
     const fromDoors = Math.min(a, 360 - a)
     if (fromDoors <= 15) continue
-    spots.push({ a, y: 1.6 }, { a, y: 2.9 })
+    // Above the gallery only, where the garage opens.
+    const garage = Math.abs(a - GARAGE_ANGLE) <= GARAGE_HALF_ANGLE
+    if (!garage) spots.push({ a, y: 1.6 }, { a, y: 2.9 })
     // Above the gallery, except behind the library shelves and the stairs.
     if (a < 145 || a > 255) spots.push({ a, y: 5.7 })
   }
@@ -1478,6 +1517,11 @@ const SHOTS: Record<View, Shot> = {
   family: { pos: polar(6.7, 129, 1.75), target: polar(9.6, 135, 1.05) },
   chalkboard: zoneShot(270, 9, 2.0, 8),
   library: { pos: polar(6.2, 186, 4.9), target: polar(11.4, 180, 5.6) },
+  // From the coat stand side, to see the car's front and side.
+  garage: {
+    pos: polar(8.0, 301, 1.75),
+    target: APTERA_AT.clone().setY(0.7),
+  },
   // The personality props (see props.ts for where each one stands).
   arcade: { pos: polar(7.4, 39, 1.65), target: polar(9.7, 35, 1.25) },
   balloons: { pos: polar(7.5, 58, 1.35), target: polar(9.3, 55, 0.3) },
@@ -1502,6 +1546,7 @@ const BEACONS: Record<ZoneId, Vector3> = {
   family: polar(9.5, 135, 2.0),
   library: polar(10.9, 180, 7.35),
   chalkboard: polar(8.85, 270, 3.4),
+  garage: polar(ROOM_R - 0.9, GARAGE_ANGLE, GARAGE_DOOR_H + 0.5),
 }
 
 // ------------------------------------------------------------------- start
@@ -1571,6 +1616,7 @@ function buildRoom(
   scene.add(buildChalkboard(M, track))
   scene.add(buildHobbies(M, track))
   scene.add(buildFamily(M, track))
+  scene.add(buildGarage(M, track))
   const props = buildProps(M, track)
   scene.add(props.group)
 
@@ -1611,6 +1657,10 @@ function buildRoom(
   const pianoLight = new PointLight(0xffc98a, 2, 5, 1.2)
   pianoLight.position.copy(polar(8.4, 330, 2.8))
   scene.add(pianoLight)
+  // Cool white over the car, as from the garage's strip lights.
+  const garageLight = new PointLight(0xe4eeff, 5, 7, 1.2)
+  garageLight.position.copy(APTERA_AT).setY(GARAGE_DOOR_H - 0.4)
+  scene.add(garageLight)
 
   // Halos.
   const glow = glowTexture()
