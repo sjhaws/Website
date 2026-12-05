@@ -6,7 +6,7 @@ import {
   useState,
   type PointerEvent,
 } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useStoredState } from '../../lib/useStoredState.ts'
 import timeLordLogo from './assets/gal1.png'
 import profile from './assets/profile.jpg'
@@ -20,7 +20,7 @@ import {
   type SpotId,
   type ZoneId,
 } from './content.tsx'
-import type { SceneTarget, TardisHandle } from './tardis/scene.ts'
+import type { HoverTarget, TardisHandle } from './tardis/scene.ts'
 import {
   TAKE_OFF_SECONDS,
   createRoomSound,
@@ -106,9 +106,15 @@ function ConsoleRoom({
   const [ready, setReady] = useState(false)
   const [selected, setSelected] = useState<SpotId | null>(null)
   const selectedRef = useRef<SpotId | null>(null)
-  const [hovered, setHovered] = useState<SceneTarget | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<HoverTarget | null>(null)
   const navigate = useNavigate()
+  // Back from the Defiant's transporter: say so.
+  const location = useLocation()
+  const [toast, setToast] = useState<string | null>(() =>
+    (location.state as { from?: string } | null)?.from === 'defiant'
+      ? 'Energized! Beamed back aboard the TARDIS. Welcome home.'
+      : null,
+  )
 
   // Sound is on unless the visitor turned it off on an earlier visit. It can
   // only start after a click, so the hum begins with the first one.
@@ -149,6 +155,7 @@ function ConsoleRoom({
 
   // Back to the slowly turning view of the whole room.
   const close = useCallback(() => {
+    if (!selectedRef.current) return
     setSelected(null)
     selectedRef.current = null
     handleRef.current?.focus('overview')
@@ -200,19 +207,16 @@ function ConsoleRoom({
     }
   }, [])
 
-  // Pulling the lever: once per take-off.
-  const flyingUntil = useRef(0)
+  // Pulling the lever takes off, and lands on the bridge of a starship.
   const takeOff = useCallback(() => {
-    const now = performance.now()
-    if (now < flyingUntil.current) return
-    flyingUntil.current = now + TAKE_OFF_SECONDS * 1000
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const ms = reduced.matches ? 1200 : (TAKE_OFF_SECONDS - 0.6) * 1000
+    if (!leaveAfter('/defiant', ms)) return
     handleRef.current?.takeOff()
     soundRef.current?.start()
     soundRef.current?.play('takeOff')
-    setToast(
-      'Dematerialising… and we have landed! It looks a lot like the same room.',
-    )
-  }, [])
+    setToast('Dematerialising… the coordinates are going haywire!')
+  }, [leaveAfter])
 
   // Fill the window below the site header, however tall the header wraps.
   const stageRef = useRef<HTMLDivElement>(null)
@@ -248,6 +252,8 @@ function ConsoleRoom({
             onFail()
           },
           onContextLost,
+          // Clicking empty space steps back out of a zoomed-in spot.
+          onBackground: close,
           onSelect: (target) => {
             if (target === 'lever') takeOff()
             else if (target === 'exit') {
@@ -273,7 +279,7 @@ function ConsoleRoom({
       handle?.stop()
       handleRef.current = null
     }
-  }, [onFail, onContextLost, select, takeOff, pressStart, exitToMenu])
+  }, [onFail, onContextLost, select, close, takeOff, pressStart, exitToMenu])
 
   // Shift the 3D view so the zoomed-in spot stays visible beside (or above)
   // the panel.
@@ -335,19 +341,21 @@ function ConsoleRoom({
     return `${place}: ${title}`
   }
   const hoverLabel =
-    hovered === 'lever'
-      ? 'The Take-off Lever: give it a pull'
-      : hovered === 'exit'
-        ? selected === 'doors'
-          ? 'Step outside: back to the main menu'
-          : label('doors')
-        : hovered === 'arcadeStart'
-          ? selected === 'arcade'
-            ? 'Start: play my games'
-            : label('arcade')
-          : hovered
-            ? label(hovered)
-            : null
+    hovered === 'room'
+      ? 'Click to step back and look around'
+      : hovered === 'lever'
+        ? 'The Take-off Lever: give it a pull'
+        : hovered === 'exit'
+          ? selected === 'doors'
+            ? 'Step outside: back to the main menu'
+            : label('doors')
+          : hovered === 'arcadeStart'
+            ? selected === 'arcade'
+              ? 'Start: play my games'
+              : label('arcade')
+            : hovered
+              ? label(hovered)
+              : null
 
   return (
     <div
@@ -404,9 +412,9 @@ function ConsoleRoom({
               type="button"
               className={styles.close}
               onClick={close}
-              aria-label="Back to the console room"
+              title="Or click anywhere in the room, or press Esc"
             >
-              ×
+              <span aria-hidden="true">↩</span> Look around
             </button>
           </header>
           <div className={styles.panelBody}>

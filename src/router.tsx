@@ -53,6 +53,8 @@ export const router = createBrowserRouter([
         lazy: () => import('./games/jaredite-barges/route.tsx'),
       },
       { path: 'fun', lazy: () => import('./pages/sandbox/route.tsx') },
+      // Where the TARDIS's take-off lever lands: a puzzle on a starship.
+      { path: 'defiant', lazy: () => import('./pages/defiant/route.tsx') },
       // The TARDIS used to live here; keep old links working.
       { path: 'about', element: <Navigate to="/" replace /> },
       {

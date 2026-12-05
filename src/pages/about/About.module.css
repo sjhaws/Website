@@ -182,7 +182,7 @@
 
 .panelHead {
   position: relative;
-  padding: 18px 56px 10px 22px;
+  padding: 18px 150px 10px 22px;
   border-bottom: 1px solid var(--edge);
 }
 
@@ -201,17 +201,19 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 34px;
-  height: 34px;
+  padding: 7px 14px;
   border: 1px solid var(--edge);
-  border-radius: 50%;
-  background: transparent;
-  font-size: 1.3rem;
+  border-radius: 999px;
+  background: rgba(255, 170, 80, 0.08);
+  font-size: 0.95rem;
   line-height: 1;
+  white-space: nowrap;
 }
 
-.close:hover {
+.close:hover,
+.close:focus-visible {
   border-color: var(--amber);
+  background: rgba(255, 170, 80, 0.18);
 }
 
 .panelBody {

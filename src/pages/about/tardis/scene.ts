@@ -97,11 +97,16 @@ import {
 
 export type SceneTarget = SpotId | 'lever' | 'arcadeStart' | 'exit'
 export type View = SpotId | 'overview' | 'exit'
+/** What the pointer is over. 'room' is empty space while zoomed in on a
+ *  spot: clicking it steps back out to the turning view. */
+export type HoverTarget = SceneTarget | 'room'
 
 export type TardisOptions = {
   reducedMotion: boolean
-  onHover: (target: SceneTarget | null) => void
+  onHover: (target: HoverTarget | null) => void
   onSelect: (target: SceneTarget) => void
+  /** A click or tap on empty space (nothing to select there). */
+  onBackground: () => void
   /** A frame failed to draw: the room has stopped. */
   onError: (error: unknown) => void
   /** The browser took the GPU context away (common on phones): restart. */
@@ -1775,6 +1780,8 @@ function buildRoom(
   } | null = null
   const focus = (next: View) => {
     view = next
+    // What empty space means (step back, or nothing) has changed.
+    pointerDirty = true
     const to = next === 'overview' ? overviewFrom(camera.position) : SHOTS[next]
     // Back in the overview, the room starts turning again straight away.
     if (next === 'overview') lastInteraction = -Infinity
@@ -1849,7 +1856,8 @@ function buildRoom(
   const pointer = new Vector2()
   let pointerInside = false
   let pointerDirty = false
-  let hovered: SceneTarget | null = null
+  let hovered: HoverTarget | null = null
+  const zoomedIn = () => view !== 'overview' && view !== 'exit'
   const pick = (): SceneTarget | null => {
     raycaster.setFromCamera(pointer, camera)
     const hits = raycaster.intersectObjects(pickables, false)
@@ -1890,6 +1898,7 @@ function buildRoom(
     setPointer(event)
     const target = pick()
     if (target) options.onSelect(target)
+    else options.onBackground()
   }
   const canvas = renderer.domElement
   canvas.addEventListener('pointermove', onPointerMove)
@@ -2009,10 +2018,13 @@ function buildRoom(
 
     if (pointerDirty && !flight) {
       pointerDirty = false
-      const next = pointerInside ? pick() : null
+      const next = pointerInside
+        ? (pick() ?? (zoomedIn() ? 'room' : null))
+        : null
       if (next !== hovered) {
         hovered = next
-        canvas.style.cursor = next ? 'pointer' : ''
+        canvas.style.cursor =
+          next === 'room' ? 'zoom-out' : next ? 'pointer' : ''
         options.onHover(next)
       }
     }
