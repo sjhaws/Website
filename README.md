@@ -4,7 +4,7 @@ Retro browser games and experiments, built with React, TypeScript and Vite, and 
 
 ## Running it locally
 
-Needs Node 22.22 or later (see `.nvmrc`).
+Needs Node 22.24 or later (see `.nvmrc`).
 
 ```bash
 npm install
